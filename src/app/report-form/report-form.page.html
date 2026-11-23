@@ -1,0 +1,27 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar><ion-buttons slot="start"><ion-back-button defaultHref="/home"></ion-back-button></ion-buttons><ion-title>{{ editingId ? 'Edit Report' : 'New Report' }}</ion-title></ion-toolbar>
+</ion-header>
+
+<ion-content class="form-content">
+  <div class="form-intro"><h1>{{ editingId ? 'Edit report' : 'Report an issue' }}</h1><p>{{ editingId ? 'Update the details before staff start work.' : 'Give maintenance staff the details they need.' }}</p></div>
+  <form (ngSubmit)="submit()">
+    <ion-list lines="none">
+      <ion-item><ion-label position="stacked">Issue title <span>*</span></ion-label><ion-input [(ngModel)]="title" name="title" placeholder="e.g. Broken classroom chair" required></ion-input></ion-item>
+      <ion-item><ion-label position="stacked">Category <span>*</span></ion-label><ion-select [(ngModel)]="category" name="category" placeholder="Choose a category" interface="action-sheet" required><ion-select-option>Furniture</ion-select-option><ion-select-option>Electrical</ion-select-option><ion-select-option>Plumbing</ion-select-option><ion-select-option>Equipment</ion-select-option><ion-select-option>Other</ion-select-option></ion-select></ion-item>
+      <ion-item><ion-label position="stacked">Description <span>*</span></ion-label><ion-textarea [(ngModel)]="description" name="description" placeholder="Describe what is damaged and where it is located." autoGrow="true" required></ion-textarea></ion-item>
+    </ion-list>
+
+    <section *ngIf="!editingId" class="capture-section">
+      <h2>Evidence</h2><p>Take up to 5 photos. Each one is saved on your phone before it is uploaded.</p>
+      <button type="button" class="capture-button" (click)="takePhoto()" [disabled]="takingPhoto"><ion-icon name="camera-outline"></ion-icon><span><strong>{{ takingPhoto ? 'Opening camera...' : 'Take or choose a photo' }}</strong><small>{{ photos.length }}/5 photo{{ photos.length === 1 ? '' : 's' }} ready to attach</small></span><ion-icon name="chevron-forward-outline"></ion-icon></button>
+      <div *ngIf="photos.length" class="photo-grid"><div *ngFor="let photo of photos; let index = index" class="photo-preview"><img [src]="photo.preview" [alt]="photo.filename"><button type="button" aria-label="Remove photo" (click)="removePhoto(index)"><ion-icon name="close-circle"></ion-icon></button></div></div>
+    </section>
+
+    <section class="capture-section">
+      <h2>Location</h2><p>Attach your current GPS coordinates to help staff find the issue.</p>
+      <button type="button" class="capture-button" (click)="captureLocation()" [disabled]="locating"><ion-icon name="location-outline"></ion-icon><span><strong>{{ locating ? 'Finding location...' : (locationCaptured ? 'Location captured' : 'Use current location') }}</strong><small>{{ locationCaptured ? locationName : 'Uses your phone GPS after permission is allowed.' }}</small></span><ion-icon [name]="locationCaptured ? 'checkmark-circle' : 'chevron-forward-outline'"></ion-icon></button>
+    </section>
+
+    <div class="submit-wrap"><ion-button *ngIf="!editingId" type="button" fill="outline" expand="block" (click)="saveDraft()" [disabled]="submitting"><ion-icon slot="start" name="cloud-offline-outline"></ion-icon>Save offline draft</ion-button><ion-button type="submit" expand="block" [disabled]="!title || !category || !description || submitting">{{ submitting ? 'Saving...' : (editingId ? 'Save changes' : 'Submit report') }}</ion-button><p>{{ editingId ? 'Your changes will be sent to campus staff.' : 'Drafts stay on this phone until you submit them.' }}</p></div>
+  </form>
+</ion-content>

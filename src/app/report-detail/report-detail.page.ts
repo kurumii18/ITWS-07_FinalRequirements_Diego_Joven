@@ -1,0 +1,20 @@
+import { Component } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { Router } from '@angular/router';
+import { AlertController, ToastController } from '@ionic/angular';
+import { Browser } from '@capacitor/browser';
+import { environment } from '../../environments/environment';
+import { ApiService, Report } from '../services/api.service';
+@Component({ selector: 'app-report-detail', templateUrl: './report-detail.page.html', styleUrls: ['./report-detail.page.scss'], standalone: false })
+export class ReportDetailPage {
+  id = 1; report?: Report; loading = true; error = ''; selectedStatus: Report['status'] = 'Pending'; updatingStatus = false;
+  constructor(route: ActivatedRoute, private router: Router, public api: ApiService, private alertController: AlertController, private toastController: ToastController) { this.id = Number(route.snapshot.paramMap.get('id')) || 1; }
+  get isAdmin() { return this.api.user?.role === 'admin'; }
+  ionViewWillEnter() { this.loadReport(); }
+  async loadReport() { this.loading = true; this.error = ''; try { this.report = await this.api.report(this.id); this.selectedStatus = this.report.status; } catch (error) { this.error = error instanceof Error ? error.message : 'Could not load this report.'; } finally { this.loading = false; } }
+  async saveStatus() { if (!this.report || !this.isAdmin) return; this.updatingStatus = true; try { this.report = await this.api.updateStatus(this.id, this.selectedStatus); const toast = await this.toastController.create({ message: 'Report status updated.', duration: 1600, color: 'success' }); await toast.present(); } catch (error) { const toast = await this.toastController.create({ message: error instanceof Error ? error.message : 'Could not update status.', duration: 2200, color: 'danger' }); await toast.present(); } finally { this.updatingStatus = false; } }
+  async deleteReport() { if (!this.report || this.report.status !== 'Pending') return; const alert = await this.alertController.create({ header: 'Delete report?', message: 'This pending report will be permanently deleted.', buttons: [{ text: 'Cancel', role: 'cancel' }, { text: 'Delete', role: 'destructive', handler: async () => { try { await this.api.deleteReport(this.id); const toast = await this.toastController.create({ message: 'Report deleted.', duration: 1600, color: 'success' }); await toast.present(); await this.router.navigateByUrl('/reports'); } catch (error) { const toast = await this.toastController.create({ message: error instanceof Error ? error.message : 'Could not delete report.', duration: 2200, color: 'danger' }); await toast.present(); } } }] }); await alert.present(); }
+  iconFor(category?: string) { return ({ furniture: 'chair-outline', plumbing: 'water-outline', electrical: 'bulb-outline', equipment: 'tv-outline' } as Record<string, string>)[category || ''] || 'construct-outline'; }
+  photoUrl(path: string) { return `${environment.apiBaseUrl.replace(/\/api$/, '')}${path}`; }
+  async openMap() { if (!this.report?.latitude || !this.report?.longitude) return; await Browser.open({ url: `https://www.google.com/maps?q=${this.report.latitude},${this.report.longitude}` }); }
+}

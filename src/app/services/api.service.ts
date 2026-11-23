@@ -1,0 +1,64 @@
+import { Injectable } from '@angular/core';
+import { ServerConfigService } from './server-config.service';
+
+export type User = { id: number; name: string; email: string; role: 'student' | 'admin' };
+export type Report = { id: number; title: string; description: string; category: string; location_name: string | null; latitude: number | null; longitude: number | null; status: 'Pending' | 'In Progress' | 'Resolved' | 'Rejected'; created_at: string; updated_at: string; reporter_name?: string; photos?: Array<{ id: number; file_path: string; original_name?: string }> };
+export type ReportPhotoUpload = { blob: Blob; filename: string };
+
+@Injectable({ providedIn: 'root' })
+export class ApiService {
+  private readonly tokenKey = 'campusfix.auth.token';
+  private readonly userKey = 'campusfix.auth.user';
+  private readonly requestTimeoutMs = 12000;
+
+  constructor(private serverConfig: ServerConfigService) {}
+
+  get user(): User | null { const stored = localStorage.getItem(this.userKey); return stored ? JSON.parse(stored) as User : null; }
+  get isAuthenticated() { return Boolean(localStorage.getItem(this.tokenKey)); }
+
+  async login(email: string, password: string) {
+    const response = await this.request<{ token: string; user: User }>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }, false);
+    localStorage.setItem(this.tokenKey, response.token);
+    localStorage.setItem(this.userKey, JSON.stringify(response.user));
+    return response.user;
+  }
+
+  logout() { localStorage.removeItem(this.tokenKey); localStorage.removeItem(this.userKey); }
+  reports() { return this.request<{ reports: Report[] }>('/reports').then((response) => response.reports); }
+  report(id: number) { return this.request<{ report: Report }>(`/reports/${id}`).then((response) => response.report); }
+  createReport(payload: { title: string; description: string; category: string; location_name?: string; latitude?: number; longitude?: number; client_id: string; photos?: ReportPhotoUpload[] }) {
+    const body = new FormData();
+    body.append('title', payload.title); body.append('description', payload.description); body.append('category', payload.category); body.append('client_id', payload.client_id);
+    if (payload.location_name) body.append('location_name', payload.location_name);
+    if (payload.latitude !== undefined) body.append('latitude', String(payload.latitude));
+    if (payload.longitude !== undefined) body.append('longitude', String(payload.longitude));
+    for (const photo of payload.photos || []) body.append('photos', photo.blob, photo.filename);
+    return this.request<{ report: Report }>('/reports', { method: 'POST', body }).then((response) => response.report);
+  }
+  addPhotos(id: number, photos: ReportPhotoUpload[]) {
+    const body = new FormData();
+    for (const photo of photos) body.append('photos', photo.blob, photo.filename);
+    return this.request<{ report: Report }>(`/reports/${id}/photos`, { method: 'POST', body }).then((response) => response.report);
+  }
+  updateReport(id: number, payload: { title: string; description: string; category: string; location_name?: string; latitude?: number; longitude?: number }) { return this.request<{ report: Report }>(`/reports/${id}`, { method: 'PUT', body: JSON.stringify(payload) }).then((response) => response.report); }
+  updateStatus(id: number, status: Report['status']) { return this.request<{ report: Report }>(`/reports/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }).then((response) => response.report); }
+  deleteReport(id: number) { return this.request<void>(`/reports/${id}`, { method: 'DELETE' }); }
+
+  private async request<T>(path: string, options: RequestInit = {}, authenticated = true): Promise<T> {
+    const headers: Record<string, string> = { ...(options.headers as Record<string, string> || {}) };
+    if (!(options.body instanceof FormData)) headers['Content-Type'] = 'application/json';
+    if (authenticated) { const token = localStorage.getItem(this.tokenKey); if (token) headers['Authorization'] = `Bearer ${token}`; }
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), this.requestTimeoutMs);
+    try {
+      const response = await fetch(`${this.serverConfig.apiBaseUrl}${path}`, { ...options, headers, signal: controller.signal });
+      const payload = await response.json().catch(() => ({ message: 'The API returned an invalid response.' }));
+      if (!response.ok || !payload.ok) throw new Error(payload.message || 'Request failed.');
+      return payload as T;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') throw new Error('The CampusFix server did not respond. Check the Wi-Fi connection and try again.');
+      if (error instanceof TypeError && error.message.toLowerCase().includes('fetch')) throw new Error('Could not reach the CampusFix server. Check that the phone and laptop are on the same Wi-Fi.');
+      throw error;
+    } finally { window.clearTimeout(timeout); }
+  }
+}

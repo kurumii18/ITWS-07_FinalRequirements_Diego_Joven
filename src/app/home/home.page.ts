@@ -1,0 +1,38 @@
+import { Component } from '@angular/core';
+import { ApiService, Report } from '../services/api.service';
+
+@Component({
+  selector: 'app-home',
+  templateUrl: 'home.page.html',
+  styleUrls: ['home.page.scss'],
+  standalone: false,
+})
+export class HomePage {
+  reports: Report[] = [];
+  loading = false;
+  error = '';
+
+  constructor(public api: ApiService) {}
+
+  ionViewWillEnter() { void this.loadReports(); }
+
+  get recentReports() { return this.reports.slice(0, 3); }
+
+  count(status: Report['status']) { return this.reports.filter((report) => report.status === status).length; }
+
+  iconFor(category: string) {
+    const icons: Record<string, string> = {
+      Furniture: 'chair-outline', Plumbing: 'water-outline', Electrical: 'bulb-outline',
+      Cleaning: 'sparkles-outline', Safety: 'shield-checkmark-outline', Other: 'build-outline',
+    };
+    return icons[category] || 'build-outline';
+  }
+
+  async loadReports() {
+    this.loading = true;
+    this.error = '';
+    try { this.reports = await this.api.reports(); }
+    catch (error) { this.error = error instanceof Error ? error.message : 'Could not load your reports.'; }
+    finally { this.loading = false; }
+  }
+}

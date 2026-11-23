@@ -1,0 +1,60 @@
+import { Component } from '@angular/core';
+import { Router } from '@angular/router';
+import { ToastController } from '@ionic/angular';
+import { Browser } from '@capacitor/browser';
+import { CapacitorHttp } from '@capacitor/core';
+import { environment } from '../../environments/environment';
+import { ApiService } from '../services/api.service';
+import { ServerConfigService } from '../services/server-config.service';
+
+type UpdateResponse = {
+  ok: boolean;
+  version_code?: number;
+  version_name?: string;
+  apk_url?: string;
+  message?: string;
+};
+@Component({ selector: 'app-login', templateUrl: './login.page.html', styleUrls: ['./login.page.scss'], standalone: false })
+export class LoginPage {
+  role = 'Student'; email = ''; password = '';
+  checkingForUpdate = false;
+  readonly appVersion = `Version ${environment.appVersionName}`;
+
+  constructor(private router: Router, private toastController: ToastController, private api: ApiService, private serverConfig: ServerConfigService) {}
+
+  async signIn() {
+    try {
+      const user = await this.api.login(this.email, this.password);
+      await this.showUpdateMessage(`Welcome back, ${user.name}.`);
+      await this.router.navigateByUrl(user.role === 'admin' ? '/reports' : '/home');
+    } catch (error) {
+      await this.showUpdateMessage(error instanceof Error ? error.message : 'Could not sign in.');
+    }
+  }
+
+  async checkForUpdates() {
+    this.checkingForUpdate = true;
+    try {
+      const response = await CapacitorHttp.get({ url: this.serverConfig.updateManifestUrl, headers: { Accept: 'application/json' } });
+      const update = response.data as UpdateResponse;
+      if (response.status < 200 || response.status >= 300 || !update.ok) throw new Error(update.message || 'Could not check for updates.');
+      if (!update.version_code || update.version_code <= environment.appVersionCode) {
+        await this.showUpdateMessage('CampusFix is up to date.');
+        return;
+      }
+      if (!update.apk_url) throw new Error('The update server did not provide an APK link.');
+      await this.showUpdateMessage(`Version ${update.version_name || update.version_code} is ready. Android will now download it.`);
+      await Browser.open({ url: update.apk_url });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Could not check for updates. Open Server connection and verify the laptop address.';
+      await this.showUpdateMessage(message);
+    } finally {
+      this.checkingForUpdate = false;
+    }
+  }
+
+  private async showUpdateMessage(message: string) {
+    const toast = await this.toastController.create({ message, duration: 2500, position: 'bottom', color: 'medium' });
+    await toast.present();
+  }
+}
