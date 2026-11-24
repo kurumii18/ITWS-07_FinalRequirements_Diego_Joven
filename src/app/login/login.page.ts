@@ -1,7 +1,6 @@
 import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { ToastController } from '@ionic/angular';
-import { Browser } from '@capacitor/browser';
 import { CapacitorHttp } from '@capacitor/core';
 import { environment } from '../../environments/environment';
 import { ApiService } from '../services/api.service';
@@ -48,8 +47,7 @@ export class LoginPage {
         await AppUpdate.download({ url: update.apk_url, filename: `CampusFix-${update.version_name || update.version_code}.apk` });
         await this.showUpdateMessage(`Version ${update.version_name || update.version_code} is downloading. Tap the Android download notification when it finishes.`);
       } catch {
-        await this.showUpdateMessage(`Version ${update.version_name || update.version_code} is ready. Opening Android's downloader.`);
-        await Browser.open({ url: update.apk_url });
+        await this.showUpdateMessage('Android could not start the download. Please install the newest APK directly from Chrome.');
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Could not check for updates. Open Server connection and verify the laptop address.';
