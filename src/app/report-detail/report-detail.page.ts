@@ -1,4 +1,4 @@
-import { Component, NgZone } from '@angular/core';
+import { ChangeDetectorRef, Component, NgZone } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Router } from '@angular/router';
 import { AlertController, ToastController } from '@ionic/angular';
@@ -8,19 +8,19 @@ import { ApiService, Report } from '../services/api.service';
 @Component({ selector: 'app-report-detail', templateUrl: './report-detail.page.html', styleUrls: ['./report-detail.page.scss'], standalone: false })
 export class ReportDetailPage {
   id = 1; report?: Report; loading = true; error = ''; selectedStatus: Report['status'] = 'Pending'; updatingStatus = false;
-  constructor(route: ActivatedRoute, private router: Router, public api: ApiService, private alertController: AlertController, private toastController: ToastController, private zone: NgZone) { this.id = Number(route.snapshot.paramMap.get('id')) || 1; }
+  constructor(route: ActivatedRoute, private router: Router, public api: ApiService, private alertController: AlertController, private toastController: ToastController, private zone: NgZone, private changeDetector: ChangeDetectorRef) { this.id = Number(route.snapshot.paramMap.get('id')) || 1; }
   get isAdmin() { return this.api.user?.role === 'admin'; }
   ionViewWillEnter() { this.loadReport(); }
   async loadReport() {
     const cached = this.api.cachedReport(this.id);
-    this.zone.run(() => { this.report = cached; this.selectedStatus = cached?.status || 'Pending'; this.loading = !cached; this.error = ''; });
+    this.zone.run(() => { this.report = cached; this.selectedStatus = cached?.status || 'Pending'; this.loading = !cached; this.error = ''; this.refreshView(); });
     try {
       const report = await this.withTimeout(this.api.report(this.id), 7000);
-      this.zone.run(() => { this.report = report; this.selectedStatus = report.status; this.error = ''; });
+      this.zone.run(() => { this.report = report; this.selectedStatus = report.status; this.error = ''; this.refreshView(); });
     } catch (error) {
-      this.zone.run(() => { this.error = cached ? '' : (error instanceof Error ? error.message : 'Could not load this report.'); });
+      this.zone.run(() => { this.error = cached ? '' : (error instanceof Error ? error.message : 'Could not load this report.'); this.refreshView(); });
     } finally {
-      this.zone.run(() => { this.loading = false; });
+      this.zone.run(() => { this.loading = false; this.refreshView(); });
     }
   }
   private withTimeout<T>(request: Promise<T>, timeoutMs: number) {
@@ -33,4 +33,5 @@ export class ReportDetailPage {
   iconFor(category?: string) { return ({ furniture: 'chair-outline', plumbing: 'water-outline', electrical: 'bulb-outline', equipment: 'tv-outline' } as Record<string, string>)[category || ''] || 'construct-outline'; }
   photoUrl(path: string) { return `${environment.apiBaseUrl.replace(/\/api$/, '')}${path}`; }
   async openMap() { if (!this.report?.latitude || !this.report?.longitude) return; await Browser.open({ url: `https://www.google.com/maps?q=${this.report.latitude},${this.report.longitude}` }); }
+  private refreshView() { this.changeDetector.detectChanges(); }
 }
