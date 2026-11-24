@@ -10,7 +10,15 @@ import { uploadDirectory } from './middleware/upload.js';
 
 const app = express();
 const releaseDirectory = path.resolve('../android/app/build/outputs/apk/debug');
-app.use(cors({ origin: config.clientOrigin.split(',').map((origin) => origin.trim()), credentials: true }));
+const configuredOrigins = config.clientOrigin.split(',').map((origin) => origin.trim());
+const localNetworkOrigin = /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3})(?::\d+)?$/;
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || configuredOrigins.includes(origin) || localNetworkOrigin.test(origin)) return callback(null, true);
+    return callback(null, false);
+  },
+  credentials: true,
+}));
 app.use(express.json({ limit: '1mb' }));
 app.use('/uploads', express.static(uploadDirectory));
 app.use('/releases', express.static(releaseDirectory));
@@ -36,7 +44,7 @@ try {
   initializeDatabase();
   await seedDatabase();
   db.prepare('SELECT 1').get();
-  app.listen(config.port, () => console.log(`CampusFix API running on http://localhost:${config.port}`));
+  app.listen(config.port, '0.0.0.0', () => console.log(`CampusFix API listening on all LAN interfaces at port ${config.port}`));
 } catch (error) {
   console.error('Could not initialize the SQLite database.', error.message);
   process.exit(1);

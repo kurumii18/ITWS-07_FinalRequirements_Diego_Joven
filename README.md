@@ -1,12 +1,18 @@
 # CampusFix
 
-CampusFix is an Ionic + Angular Android application for reporting campus maintenance issues. Its backend is a Node.js/Express REST API using a protected SQLite database. The Android client uses the API only; it never accesses the database file directly.
+CampusFix is an Ionic + Angular Android application for reporting campus maintenance issues. The mobile client uses a Node.js/Express REST API backed by a protected SQLite database; it never accesses the database file directly.
 
-## Architecture
+## Same-Wi-Fi architecture
 
-`Ionic Android app -> HTTPS Tailscale Funnel URL (demo/production) -> Express REST API -> SQLite database`
+`Ionic Android phone -> laptop LAN IP over HTTP -> Express REST API -> SQLite database`
 
-For browser development, the API default is `http://localhost:3000/api`. The Android app has a **Server connection** screen for a LAN address during development and for the Funnel HTTPS address later.
+The current detected laptop LAN API URL is:
+
+```text
+http://192.168.1.101:3000/api
+```
+
+Both the phone and laptop must be connected to the same Wi-Fi network. If the laptop receives another LAN IP address, update `src/environments/environment.ts`, `src/environments/environment.prod.ts`, and `server/.env`, then rebuild the Android app.
 
 ## Mobile features
 
@@ -24,11 +30,12 @@ For browser development, the API default is `http://localhost:3000/api`. The And
 
 ## SQLite storage
 
-The SQLite file is created automatically at `server/data/campusfix.db`. It is excluded from Git and is served only through the Express API—never as a static file or direct client download.
+The SQLite file is created automatically at `server/data/campusfix.db`. It is excluded from Git and is served only through the Express API, never as a static file or direct client download.
 
-## Install and run locally
+## Run the local demo
 
-1. Install the API dependencies and start the backend:
+1. Connect the phone and laptop to the same Wi-Fi.
+2. Start the API on the laptop:
 
    ```powershell
    cd server
@@ -36,20 +43,21 @@ The SQLite file is created automatically at `server/data/campusfix.db`. It is ex
    npm start
    ```
 
-2. In another terminal, install and run the Ionic app in a browser:
+   The API listens on port `3000` and all laptop network interfaces.
 
-   ```powershell
-   npm install
-   ionic serve
-   ```
-
-3. Check that SQLite is available:
+3. Confirm the API on the laptop:
 
    ```powershell
    curl http://localhost:3000/api/health
+   curl http://192.168.1.101:3000/api/health
    ```
 
-The first API startup creates the database, creates the student/admin accounts, and ensures sample reports exist with **Pending**, **In Progress**, and **Resolved** statuses.
+4. Build and run the Ionic Android app. It already uses `http://192.168.1.101:3000/api`.
+5. If the Wi-Fi IP changes, use the app's **Server connection** screen for a running build, or update both Ionic environment files before rebuilding.
+
+### Android HTTP setting
+
+`android/app/src/main/AndroidManifest.xml` contains `android:usesCleartextTraffic="true"`. This is the minimum Capacitor/Android setting that permits HTTP only for this local same-Wi-Fi demo. Use HTTPS for any internet-facing deployment.
 
 ## API endpoints
 
@@ -65,16 +73,16 @@ The first API startup creates the database, creates the student/admin accounts, 
 
 All report endpoints require `Authorization: Bearer <token>` from `POST /api/auth/login`.
 
-## Test the API
+## Test SQLite CRUD
 
-After starting the backend, run the automated local CRUD smoke test:
+After starting the backend, run:
 
 ```powershell
 cd server
 npm run test:api
 ```
 
-It signs in as student and admin, creates, reads, updates, uploads a test photo to, changes the status of, and deletes temporary reports. It leaves the seed data untouched.
+It verifies health, login, create, read, update, photo upload, admin status update, delete, and list operations against SQLite. Seed data includes reports with **Pending**, **In Progress**, and **Resolved** statuses.
 
 ## Build the Android APK
 
@@ -87,16 +95,6 @@ $env:JAVA_HOME='C:\Users\jaxim\.jdks\jbr-21.0.11'
 ```
 
 The APK is created at `android\app\build\outputs\apk\debug\app-debug.apk`.
-
-## Tailscale Funnel
-
-Do not replace the production API URL yet. Once a Funnel URL is available, set the production value in `src/environments/environment.prod.ts` to:
-
-```ts
-apiBaseUrl: 'https://your-funnel-url.ts.net/api'
-```
-
-Then set the same address in the Android app's **Server connection** screen for a running build.
 
 ## Git hygiene
 

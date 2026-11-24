@@ -4,11 +4,11 @@
 
 export const environment = {
   production: false,
-  appVersionCode: 10,
-  appVersionName: '1.0.9',
-  // Browser development server. The Android app can use Server connection for LAN or Funnel URLs.
-  apiBaseUrl: 'http://localhost:3000/api',
-  updateManifestUrl: 'http://localhost:3000/api/app-update'
+  appVersionCode: 11,
+  appVersionName: '1.0.10',
+  // Android phone and laptop must be connected to the same Wi-Fi network.
+  apiBaseUrl: 'http://192.168.1.101:3000/api',
+  updateManifestUrl: 'http://192.168.1.101:3000/api/app-update'
 };
 
 /*

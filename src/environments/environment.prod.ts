@@ -1,8 +1,8 @@
 export const environment = {
   production: true,
-  appVersionCode: 10,
-  appVersionName: '1.0.9',
-  // Replace with the HTTPS Tailscale Funnel URL plus /api after Funnel is enabled.
-  apiBaseUrl: 'http://localhost:3000/api',
-  updateManifestUrl: 'http://localhost:3000/api/app-update'
+  appVersionCode: 11,
+  appVersionName: '1.0.10',
+  // Same-Wi-Fi Android demo URL. Change this when the laptop's LAN IP changes.
+  apiBaseUrl: 'http://192.168.1.101:3000/api',
+  updateManifestUrl: 'http://192.168.1.101:3000/api/app-update'
 };
