@@ -1,5 +1,4 @@
 import { Injectable } from '@angular/core';
-import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { ServerConfigService } from './server-config.service';
 
 export type User = { id: number; name: string; email: string; role: 'student' | 'admin' };
@@ -57,17 +56,6 @@ export class ApiService {
     const headers: Record<string, string> = { ...(options.headers as Record<string, string> || {}) };
     if (!(options.body instanceof FormData)) headers['Content-Type'] = 'application/json';
     if (authenticated) { const token = localStorage.getItem(this.tokenKey); if (token) headers['Authorization'] = `Bearer ${token}`; }
-    if (Capacitor.isNativePlatform() && !(options.body instanceof FormData)) {
-      try {
-        const response = await CapacitorHttp.request({ url: `${this.serverConfig.apiBaseUrl}${path}`, method: options.method || 'GET', headers, data: typeof options.body === 'string' ? JSON.parse(options.body) : undefined, connectTimeout: 3000, readTimeout: 5000 });
-        const payload = typeof response.data === 'string' ? JSON.parse(response.data) : response.data;
-        if (response.status < 200 || response.status >= 300 || !payload?.ok) throw new Error(payload?.message || 'Request failed.');
-        return payload as T;
-      } catch (error) {
-        if (error instanceof Error && error.message && error.message !== 'Request failed.') throw error;
-        throw new Error('Could not reach the CampusFix server. Check that the phone and laptop are on the same Wi-Fi.');
-      }
-    }
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), this.requestTimeoutMs);
     try {

@@ -1,7 +1,6 @@
 import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { ToastController } from '@ionic/angular';
-import { CapacitorHttp } from '@capacitor/core';
 import { environment } from '../../environments/environment';
 import { ApiService } from '../services/api.service';
 import { ServerConfigService } from '../services/server-config.service';
@@ -35,8 +34,11 @@ export class LoginPage {
   async checkForUpdates() {
     this.checkingForUpdate = true;
     try {
-      const response = await CapacitorHttp.get({ url: this.serverConfig.updateManifestUrl, headers: { Accept: 'application/json' } });
-      const update = response.data as UpdateResponse;
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 5000);
+      const response = await fetch(this.serverConfig.updateManifestUrl, { headers: { Accept: 'application/json' }, signal: controller.signal });
+      window.clearTimeout(timeout);
+      const update = await response.json() as UpdateResponse;
       if (response.status < 200 || response.status >= 300 || !update.ok) throw new Error(update.message || 'Could not check for updates.');
       if (!update.version_code || update.version_code <= environment.appVersionCode) {
         await this.showUpdateMessage('CampusFix is up to date.');
