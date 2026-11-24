@@ -1,5 +1,7 @@
 import { Component } from '@angular/core';
+import { Capacitor } from '@capacitor/core';
 import { ServerConfigService } from '../services/server-config.service';
+import { CampusFixHttp } from '../plugins/campusfix-http.plugin';
 
 @Component({ selector: 'app-connection', templateUrl: './connection.page.html', styleUrls: ['./connection.page.scss'], standalone: false })
 export class ConnectionPage {
@@ -15,12 +17,13 @@ export class ConnectionPage {
     this.message = '';
     try {
       const serverUrl = this.serverConfig.normalize(this.serverUrl);
-      const controller = new AbortController();
-      const timeout = window.setTimeout(() => controller.abort(), 5000);
-      const response = await fetch(`${serverUrl}/api/health`, { headers: { Accept: 'application/json' }, signal: controller.signal });
-      window.clearTimeout(timeout);
-      const data = await response.json().catch(() => ({}));
-      if (response.status < 200 || response.status >= 300 || !data?.ok) throw new Error(data?.message || 'The server did not return a healthy response.');
+      const response = Capacitor.isNativePlatform()
+        ? await CampusFixHttp.request({ url: `${serverUrl}/api/health`, headers: { Accept: 'application/json' }, connectTimeout: 3000, readTimeout: 5000 })
+        : undefined;
+      const browserResponse = response ? undefined : await fetch(`${serverUrl}/api/health`, { headers: { Accept: 'application/json' } });
+      const data = response ? JSON.parse(response.body || '{}') : await browserResponse!.json().catch(() => ({}));
+      const status = response ? response.status : browserResponse!.status;
+      if (status < 200 || status >= 300 || !data?.ok) throw new Error(data?.message || 'The server did not return a healthy response.');
       this.serverUrl = this.serverConfig.save(serverUrl);
       this.connected = true;
       this.message = 'Connected. Sign in, sync drafts, and check for updates will use this server.';

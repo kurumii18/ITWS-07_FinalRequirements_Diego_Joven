@@ -1,10 +1,12 @@
 import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { ToastController } from '@ionic/angular';
+import { Capacitor } from '@capacitor/core';
 import { environment } from '../../environments/environment';
 import { ApiService } from '../services/api.service';
 import { ServerConfigService } from '../services/server-config.service';
 import { AppUpdate } from '../plugins/app-update.plugin';
+import { CampusFixHttp } from '../plugins/campusfix-http.plugin';
 
 type UpdateResponse = {
   ok: boolean;
@@ -34,12 +36,13 @@ export class LoginPage {
   async checkForUpdates() {
     this.checkingForUpdate = true;
     try {
-      const controller = new AbortController();
-      const timeout = window.setTimeout(() => controller.abort(), 5000);
-      const response = await fetch(this.serverConfig.updateManifestUrl, { headers: { Accept: 'application/json' }, signal: controller.signal });
-      window.clearTimeout(timeout);
-      const update = await response.json() as UpdateResponse;
-      if (response.status < 200 || response.status >= 300 || !update.ok) throw new Error(update.message || 'Could not check for updates.');
+      const response = Capacitor.isNativePlatform()
+        ? await CampusFixHttp.request({ url: this.serverConfig.updateManifestUrl, headers: { Accept: 'application/json' }, connectTimeout: 3000, readTimeout: 5000 })
+        : undefined;
+      const browserResponse = response ? undefined : await fetch(this.serverConfig.updateManifestUrl, { headers: { Accept: 'application/json' } });
+      const update = (response ? JSON.parse(response.body || '{}') : await browserResponse!.json()) as UpdateResponse;
+      const status = response ? response.status : browserResponse!.status;
+      if (status < 200 || status >= 300 || !update.ok) throw new Error(update.message || 'Could not check for updates.');
       if (!update.version_code || update.version_code <= environment.appVersionCode) {
         await this.showUpdateMessage('CampusFix is up to date.');
         return;

@@ -1,5 +1,7 @@
 import { Injectable } from '@angular/core';
+import { Capacitor } from '@capacitor/core';
 import { ServerConfigService } from './server-config.service';
+import { CampusFixHttp } from '../plugins/campusfix-http.plugin';
 
 export type User = { id: number; name: string; email: string; role: 'student' | 'admin' };
 export type Report = { id: number; title: string; description: string; category: string; location_name: string | null; latitude: number | null; longitude: number | null; status: 'Pending' | 'In Progress' | 'Resolved' | 'Rejected'; created_at: string; updated_at: string; reporter_name?: string; photos?: Array<{ id: number; file_path: string; original_name?: string }> };
@@ -56,6 +58,12 @@ export class ApiService {
     const headers: Record<string, string> = { ...(options.headers as Record<string, string> || {}) };
     if (!(options.body instanceof FormData)) headers['Content-Type'] = 'application/json';
     if (authenticated) { const token = localStorage.getItem(this.tokenKey); if (token) headers['Authorization'] = `Bearer ${token}`; }
+    if (Capacitor.isNativePlatform() && !(options.body instanceof FormData)) {
+      const response = await CampusFixHttp.request({ url: `${this.serverConfig.apiBaseUrl}${path}`, method: options.method || 'GET', headers, body: typeof options.body === 'string' ? options.body : undefined, connectTimeout: 3000, readTimeout: 5000 });
+      const payload = JSON.parse(response.body || '{}');
+      if (response.status < 200 || response.status >= 300 || !payload.ok) throw new Error(payload.message || 'Request failed.');
+      return payload as T;
+    }
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), this.requestTimeoutMs);
     try {
