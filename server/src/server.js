@@ -21,6 +21,11 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '1mb' }));
 app.use('/uploads', express.static(uploadDirectory));
+app.get('/releases/app-debug.apk', (_req, res, next) => {
+  res.download(path.join(releaseDirectory, 'app-debug.apk'), 'CampusFix-update.apk', (error) => {
+    if (error && !res.headersSent) next(error);
+  });
+});
 app.use('/releases', express.static(releaseDirectory));
 
 app.get('/api/health', async (_req, res, next) => {

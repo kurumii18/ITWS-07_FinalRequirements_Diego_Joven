@@ -6,6 +6,7 @@ import { CapacitorHttp } from '@capacitor/core';
 import { environment } from '../../environments/environment';
 import { ApiService } from '../services/api.service';
 import { ServerConfigService } from '../services/server-config.service';
+import { AppUpdate } from '../plugins/app-update.plugin';
 
 type UpdateResponse = {
   ok: boolean;
@@ -43,8 +44,13 @@ export class LoginPage {
         return;
       }
       if (!update.apk_url) throw new Error('The update server did not provide an APK link.');
-      await this.showUpdateMessage(`Version ${update.version_name || update.version_code} is ready. Android will now download it.`);
-      await Browser.open({ url: update.apk_url });
+      try {
+        await AppUpdate.download({ url: update.apk_url, filename: `CampusFix-${update.version_name || update.version_code}.apk` });
+        await this.showUpdateMessage(`Version ${update.version_name || update.version_code} is downloading. Tap the Android download notification when it finishes.`);
+      } catch {
+        await this.showUpdateMessage(`Version ${update.version_name || update.version_code} is ready. Opening Android's downloader.`);
+        await Browser.open({ url: update.apk_url });
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Could not check for updates. Open Server connection and verify the laptop address.';
       await this.showUpdateMessage(message);
