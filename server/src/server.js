@@ -27,9 +27,11 @@ app.get('/api/health', async (_req, res, next) => {
   try { db.prepare('SELECT 1').get(); res.json({ ok: true, service: 'CampusFix API', database: 'sqlite' }); } catch (error) { next(error); }
 });
 
-app.get('/api/app-update', (_req, res) => {
+app.get('/api/app-update', (req, res) => {
   const { versionCode, versionName, apkUrl } = config.update;
-  return res.json({ ok: true, version_code: versionCode, version_name: versionName, apk_url: apkUrl || null });
+  const requestHost = req.get('host');
+  const currentLanApkUrl = requestHost ? `${req.protocol}://${requestHost}/releases/app-debug.apk` : apkUrl || null;
+  return res.json({ ok: true, version_code: versionCode, version_name: versionName, apk_url: currentLanApkUrl });
 });
 
 app.use('/api/auth', authRoutes);
