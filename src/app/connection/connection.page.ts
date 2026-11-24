@@ -1,4 +1,4 @@
-import { Component, NgZone } from '@angular/core';
+import { ChangeDetectorRef, Component, NgZone } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
 import { ServerConfigService } from '../services/server-config.service';
 import { CampusFixHttp } from '../plugins/campusfix-http.plugin';
@@ -10,10 +10,10 @@ export class ConnectionPage {
   connected = false;
   message = '';
 
-  constructor(private serverConfig: ServerConfigService, private zone: NgZone) { this.serverUrl = serverConfig.serverUrl; }
+  constructor(private serverConfig: ServerConfigService, private zone: NgZone, private changeDetector: ChangeDetectorRef) { this.serverUrl = serverConfig.serverUrl; }
 
   async testAndSave() {
-    this.zone.run(() => { this.testing = true; this.message = ''; });
+    this.zone.run(() => { this.testing = true; this.message = ''; this.refreshView(); });
     try {
       const serverUrl = this.serverConfig.normalize(this.serverUrl);
       const response = Capacitor.isNativePlatform()
@@ -27,11 +27,11 @@ export class ConnectionPage {
         this.serverUrl = this.serverConfig.save(serverUrl);
         this.connected = true;
         this.message = 'Connected. Sign in, sync drafts, and check for updates will use this server.';
+        this.refreshView();
       });
     } catch (error) {
-      this.zone.run(() => { this.connected = false; });
-      this.zone.run(() => { this.message = error instanceof Error ? `Could not connect in time. Check that the CampusFix server is running and that both devices use the same Wi-Fi. ${error.message}` : 'Could not connect in time. Check that the CampusFix server is running and that both devices use the same Wi-Fi.'; });
-    } finally { this.zone.run(() => { this.testing = false; }); }
+      this.zone.run(() => { this.connected = false; this.message = error instanceof Error ? `Could not connect in time. Check that the CampusFix server is running and that both devices use the same Wi-Fi. ${error.message}` : 'Could not connect in time. Check that the CampusFix server is running and that both devices use the same Wi-Fi.'; this.refreshView(); });
+    } finally { this.zone.run(() => { this.testing = false; this.refreshView(); }); }
   }
 
   reset() {
@@ -40,4 +40,6 @@ export class ConnectionPage {
     this.connected = false;
     this.message = 'Restored the address included with this app version.';
   }
+
+  private refreshView() { this.changeDetector.detectChanges(); }
 }
