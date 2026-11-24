@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, NgZone } from '@angular/core';
 import { Router } from '@angular/router';
 import { ToastController } from '@ionic/angular';
 import { Capacitor } from '@capacitor/core';
@@ -21,20 +21,20 @@ export class LoginPage {
   checkingForUpdate = false;
   readonly appVersion = `Version ${environment.appVersionName}`;
 
-  constructor(private router: Router, private toastController: ToastController, private api: ApiService, private serverConfig: ServerConfigService) {}
+  constructor(private router: Router, private toastController: ToastController, private api: ApiService, private serverConfig: ServerConfigService, private zone: NgZone) {}
 
   async signIn() {
     try {
       const user = await this.api.login(this.email, this.password);
-      await this.showUpdateMessage(`Welcome back, ${user.name}.`);
-      await this.router.navigateByUrl(user.role === 'admin' ? '/reports' : '/home');
+      await this.zone.run(() => this.showUpdateMessage(`Welcome back, ${user.name}.`));
+      await this.zone.run(() => this.router.navigateByUrl(user.role === 'admin' ? '/reports' : '/home'));
     } catch (error) {
       await this.showUpdateMessage(error instanceof Error ? error.message : 'Could not sign in.');
     }
   }
 
   async checkForUpdates() {
-    this.checkingForUpdate = true;
+    this.zone.run(() => { this.checkingForUpdate = true; });
     try {
       const response = Capacitor.isNativePlatform()
         ? await CampusFixHttp.request({ url: this.serverConfig.updateManifestUrl, headers: { Accept: 'application/json' }, connectTimeout: 3000, readTimeout: 5000 })
@@ -57,9 +57,7 @@ export class LoginPage {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Could not check for updates. Open Server connection and verify the laptop address.';
       await this.showUpdateMessage(message);
-    } finally {
-      this.checkingForUpdate = false;
-    }
+    } finally { this.zone.run(() => { this.checkingForUpdate = false; }); }
   }
 
   private async showUpdateMessage(message: string) {

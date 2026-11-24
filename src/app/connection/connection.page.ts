@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, NgZone } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
 import { ServerConfigService } from '../services/server-config.service';
 import { CampusFixHttp } from '../plugins/campusfix-http.plugin';
@@ -10,11 +10,10 @@ export class ConnectionPage {
   connected = false;
   message = '';
 
-  constructor(private serverConfig: ServerConfigService) { this.serverUrl = serverConfig.serverUrl; }
+  constructor(private serverConfig: ServerConfigService, private zone: NgZone) { this.serverUrl = serverConfig.serverUrl; }
 
   async testAndSave() {
-    this.testing = true;
-    this.message = '';
+    this.zone.run(() => { this.testing = true; this.message = ''; });
     try {
       const serverUrl = this.serverConfig.normalize(this.serverUrl);
       const response = Capacitor.isNativePlatform()
@@ -24,13 +23,15 @@ export class ConnectionPage {
       const data = response ? JSON.parse(response.body || '{}') : await browserResponse!.json().catch(() => ({}));
       const status = response ? response.status : browserResponse!.status;
       if (status < 200 || status >= 300 || !data?.ok) throw new Error(data?.message || 'The server did not return a healthy response.');
-      this.serverUrl = this.serverConfig.save(serverUrl);
-      this.connected = true;
-      this.message = 'Connected. Sign in, sync drafts, and check for updates will use this server.';
+      this.zone.run(() => {
+        this.serverUrl = this.serverConfig.save(serverUrl);
+        this.connected = true;
+        this.message = 'Connected. Sign in, sync drafts, and check for updates will use this server.';
+      });
     } catch (error) {
-      this.connected = false;
-      this.message = error instanceof Error ? `Could not connect in time. Check that the CampusFix server is running and that both devices use the same Wi-Fi. ${error.message}` : 'Could not connect in time. Check that the CampusFix server is running and that both devices use the same Wi-Fi.';
-    } finally { this.testing = false; }
+      this.zone.run(() => { this.connected = false; });
+      this.zone.run(() => { this.message = error instanceof Error ? `Could not connect in time. Check that the CampusFix server is running and that both devices use the same Wi-Fi. ${error.message}` : 'Could not connect in time. Check that the CampusFix server is running and that both devices use the same Wi-Fi.'; });
+    } finally { this.zone.run(() => { this.testing = false; }); }
   }
 
   reset() {
