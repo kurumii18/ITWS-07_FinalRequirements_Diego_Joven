@@ -33,6 +33,7 @@ export class ApiService {
     this.reportsCache = reports;
     return reports;
   }
+  cachedReport(id: number) { return this.reportsCache?.find((report) => report.id === id); }
   report(id: number) { return this.request<{ report: Report }>(`/reports/${id}`).then((response) => response.report); }
   createReport(payload: { title: string; description: string; category: string; location_name?: string; latitude?: number; longitude?: number; client_id: string; photos?: ReportPhotoUpload[] }) {
     const body = new FormData();

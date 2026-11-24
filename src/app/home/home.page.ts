@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, NgZone } from '@angular/core';
 import { ApiService, Report } from '../services/api.service';
 
 @Component({
@@ -12,7 +12,7 @@ export class HomePage {
   loading = false;
   error = '';
 
-  constructor(public api: ApiService) {}
+  constructor(public api: ApiService, private zone: NgZone) {}
 
   ionViewWillEnter() { void this.loadReports(); }
 
@@ -29,10 +29,9 @@ export class HomePage {
   }
 
   async loadReports() {
-    this.loading = true;
-    this.error = '';
-    try { this.reports = await this.api.reports(); }
-    catch (error) { this.error = error instanceof Error ? error.message : 'Could not load your reports.'; }
-    finally { this.loading = false; }
+    this.zone.run(() => { this.loading = true; this.error = ''; });
+    try { const reports = await this.api.reports(); this.zone.run(() => { this.reports = reports; }); }
+    catch (error) { this.zone.run(() => { this.error = error instanceof Error ? error.message : 'Could not load your reports.'; }); }
+    finally { this.zone.run(() => { this.loading = false; }); }
   }
 }
