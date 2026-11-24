@@ -3,20 +3,25 @@ import { ActivatedRoute } from '@angular/router';
 import { Router } from '@angular/router';
 import { AlertController, ToastController } from '@ionic/angular';
 import { Browser } from '@capacitor/browser';
+import { Capacitor } from '@capacitor/core';
 import { environment } from '../../environments/environment';
 import { ApiService, Report } from '../services/api.service';
+import { CampusFixHttp } from '../plugins/campusfix-http.plugin';
 @Component({ selector: 'app-report-detail', templateUrl: './report-detail.page.html', styleUrls: ['./report-detail.page.scss'], standalone: false })
 export class ReportDetailPage {
   id = 1; report?: Report; loading = true; error = ''; selectedStatus: Report['status'] = 'Pending'; updatingStatus = false;
+  photoSources: Record<string, string> = {};
+  failedPhotos: Record<string, boolean> = {};
   constructor(route: ActivatedRoute, private router: Router, public api: ApiService, private alertController: AlertController, private toastController: ToastController, private zone: NgZone, private changeDetector: ChangeDetectorRef) { this.id = Number(route.snapshot.paramMap.get('id')) || 1; }
   get isAdmin() { return this.api.user?.role === 'admin'; }
   ionViewWillEnter() { this.loadReport(); }
   async loadReport() {
     const cached = this.api.cachedReport(this.id);
-    this.zone.run(() => { this.report = cached; this.selectedStatus = cached?.status || 'Pending'; this.loading = !cached; this.error = ''; this.refreshView(); });
+    this.zone.run(() => { this.report = cached; this.selectedStatus = cached?.status || 'Pending'; this.loading = !cached; this.error = ''; this.photoSources = {}; this.failedPhotos = {}; this.refreshView(); });
     try {
       const report = await this.withTimeout(this.api.report(this.id), 7000);
       this.zone.run(() => { this.report = report; this.selectedStatus = report.status; this.error = ''; this.refreshView(); });
+      void this.loadPhotoSources(report);
     } catch (error) {
       this.zone.run(() => { this.error = cached ? '' : (error instanceof Error ? error.message : 'Could not load this report.'); this.refreshView(); });
     } finally {
@@ -32,6 +37,19 @@ export class ReportDetailPage {
   async deleteReport() { if (!this.report || this.report.status !== 'Pending') return; const alert = await this.alertController.create({ header: 'Delete report?', message: 'This pending report will be permanently deleted.', buttons: [{ text: 'Cancel', role: 'cancel' }, { text: 'Delete', role: 'destructive', handler: async () => { try { await this.api.deleteReport(this.id); const toast = await this.toastController.create({ message: 'Report deleted.', duration: 1600, color: 'success' }); await toast.present(); await this.router.navigateByUrl('/reports'); } catch (error) { const toast = await this.toastController.create({ message: error instanceof Error ? error.message : 'Could not delete report.', duration: 2200, color: 'danger' }); await toast.present(); } } }] }); await alert.present(); }
   iconFor(category?: string) { return ({ furniture: 'chair-outline', plumbing: 'water-outline', electrical: 'bulb-outline', equipment: 'tv-outline' } as Record<string, string>)[category || ''] || 'construct-outline'; }
   photoUrl(path: string) { return `${environment.apiBaseUrl.replace(/\/api$/, '')}${path}`; }
+  photoSource(path: string) { return this.photoSources[path] || (Capacitor.isNativePlatform() ? '' : this.photoUrl(path)); }
+  private async loadPhotoSources(report: Report) {
+    if (!Capacitor.isNativePlatform() || !report.photos?.length) return;
+    await Promise.all(report.photos.map(async (photo) => {
+      try {
+        const response = await CampusFixHttp.getImage({ url: this.photoUrl(photo.file_path), connectTimeout: 3000, readTimeout: 8000 });
+        if (response.status < 200 || response.status >= 300 || !response.base64) throw new Error('Photo download failed.');
+        this.zone.run(() => { this.photoSources[photo.file_path] = `data:${response.mimeType || 'image/jpeg'};base64,${response.base64}`; this.refreshView(); });
+      } catch {
+        this.zone.run(() => { this.failedPhotos[photo.file_path] = true; this.refreshView(); });
+      }
+    }));
+  }
   async openMap() { if (!this.report?.latitude || !this.report?.longitude) return; await Browser.open({ url: `https://www.google.com/maps?q=${this.report.latitude},${this.report.longitude}` }); }
   private refreshView() { this.changeDetector.detectChanges(); }
 }

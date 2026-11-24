@@ -4,8 +4,8 @@
 
 export const environment = {
   production: false,
-  appVersionCode: 22,
-  appVersionName: '1.0.21',
+  appVersionCode: 23,
+  appVersionName: '1.0.22',
   // Android phone and laptop must be connected to the same Wi-Fi network.
   apiBaseUrl: 'http://192.168.1.102:3000/api',
   updateManifestUrl: 'http://192.168.1.102:3000/api/app-update'
