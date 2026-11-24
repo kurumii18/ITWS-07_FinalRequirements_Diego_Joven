@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { ServerConfigService } from './server-config.service';
 
 export type User = { id: number; name: string; email: string; role: 'student' | 'admin' };
@@ -10,6 +11,7 @@ export class ApiService {
   private readonly tokenKey = 'campusfix.auth.token';
   private readonly userKey = 'campusfix.auth.user';
   private readonly requestTimeoutMs = 12000;
+  private reportsCache?: Report[];
 
   constructor(private serverConfig: ServerConfigService) {}
 
@@ -20,11 +22,17 @@ export class ApiService {
     const response = await this.request<{ token: string; user: User }>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }, false);
     localStorage.setItem(this.tokenKey, response.token);
     localStorage.setItem(this.userKey, JSON.stringify(response.user));
+    this.reportsCache = undefined;
     return response.user;
   }
 
-  logout() { localStorage.removeItem(this.tokenKey); localStorage.removeItem(this.userKey); }
-  reports() { return this.request<{ reports: Report[] }>('/reports').then((response) => response.reports); }
+  logout() { localStorage.removeItem(this.tokenKey); localStorage.removeItem(this.userKey); this.reportsCache = undefined; }
+  async reports(forceRefresh = false) {
+    if (!forceRefresh && this.reportsCache) return this.reportsCache;
+    const reports = (await this.request<{ reports: Report[] }>('/reports')).reports;
+    this.reportsCache = reports;
+    return reports;
+  }
   report(id: number) { return this.request<{ report: Report }>(`/reports/${id}`).then((response) => response.report); }
   createReport(payload: { title: string; description: string; category: string; location_name?: string; latitude?: number; longitude?: number; client_id: string; photos?: ReportPhotoUpload[] }) {
     const body = new FormData();
@@ -33,21 +41,32 @@ export class ApiService {
     if (payload.latitude !== undefined) body.append('latitude', String(payload.latitude));
     if (payload.longitude !== undefined) body.append('longitude', String(payload.longitude));
     for (const photo of payload.photos || []) body.append('photos', photo.blob, photo.filename);
-    return this.request<{ report: Report }>('/reports', { method: 'POST', body }).then((response) => response.report);
+    return this.request<{ report: Report }>('/reports', { method: 'POST', body }).then((response) => { this.reportsCache = undefined; return response.report; });
   }
   addPhotos(id: number, photos: ReportPhotoUpload[]) {
     const body = new FormData();
     for (const photo of photos) body.append('photos', photo.blob, photo.filename);
     return this.request<{ report: Report }>(`/reports/${id}/photos`, { method: 'POST', body }).then((response) => response.report);
   }
-  updateReport(id: number, payload: { title: string; description: string; category: string; location_name?: string; latitude?: number; longitude?: number }) { return this.request<{ report: Report }>(`/reports/${id}`, { method: 'PUT', body: JSON.stringify(payload) }).then((response) => response.report); }
-  updateStatus(id: number, status: Report['status']) { return this.request<{ report: Report }>(`/reports/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }).then((response) => response.report); }
-  deleteReport(id: number) { return this.request<void>(`/reports/${id}`, { method: 'DELETE' }); }
+  updateReport(id: number, payload: { title: string; description: string; category: string; location_name?: string; latitude?: number; longitude?: number }) { return this.request<{ report: Report }>(`/reports/${id}`, { method: 'PUT', body: JSON.stringify(payload) }).then((response) => { this.replaceCachedReport(response.report); return response.report; }); }
+  updateStatus(id: number, status: Report['status']) { return this.request<{ report: Report }>(`/reports/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }).then((response) => { this.replaceCachedReport(response.report); return response.report; }); }
+  deleteReport(id: number) { return this.request<void>(`/reports/${id}`, { method: 'DELETE' }).then(() => { if (this.reportsCache) this.reportsCache = this.reportsCache.filter((report) => report.id !== id); }); }
 
   private async request<T>(path: string, options: RequestInit = {}, authenticated = true): Promise<T> {
     const headers: Record<string, string> = { ...(options.headers as Record<string, string> || {}) };
     if (!(options.body instanceof FormData)) headers['Content-Type'] = 'application/json';
     if (authenticated) { const token = localStorage.getItem(this.tokenKey); if (token) headers['Authorization'] = `Bearer ${token}`; }
+    if (Capacitor.isNativePlatform() && !(options.body instanceof FormData)) {
+      try {
+        const response = await CapacitorHttp.request({ url: `${this.serverConfig.apiBaseUrl}${path}`, method: options.method || 'GET', headers, data: typeof options.body === 'string' ? JSON.parse(options.body) : undefined, connectTimeout: 3000, readTimeout: 5000 });
+        const payload = typeof response.data === 'string' ? JSON.parse(response.data) : response.data;
+        if (response.status < 200 || response.status >= 300 || !payload?.ok) throw new Error(payload?.message || 'Request failed.');
+        return payload as T;
+      } catch (error) {
+        if (error instanceof Error && error.message && error.message !== 'Request failed.') throw error;
+        throw new Error('Could not reach the CampusFix server. Check that the phone and laptop are on the same Wi-Fi.');
+      }
+    }
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), this.requestTimeoutMs);
     try {
@@ -60,5 +79,10 @@ export class ApiService {
       if (error instanceof TypeError && error.message.toLowerCase().includes('fetch')) throw new Error('Could not reach the CampusFix server. Check that the phone and laptop are on the same Wi-Fi.');
       throw error;
     } finally { window.clearTimeout(timeout); }
+  }
+
+  private replaceCachedReport(updated: Report) {
+    if (!this.reportsCache) return;
+    this.reportsCache = this.reportsCache.map((report) => report.id === updated.id ? { ...report, ...updated } : report);
   }
 }

@@ -44,8 +44,7 @@ router.get('/', (req, res, next) => {
     if (req.query.status && validStatuses.has(req.query.status)) { conditions.push('r.status = ?'); params.push(req.query.status); }
     if (req.query.search?.trim()) { conditions.push('(r.title LIKE ? OR r.category LIKE ?)'); params.push(`%${req.query.search.trim()}%`, `%${req.query.search.trim()}%`); }
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
-    const reports = db.prepare(`SELECT r.*, u.name AS reporter_name,
-      (SELECT COUNT(*) FROM report_photos p WHERE p.report_id = r.id) AS photo_count
+    const reports = db.prepare(`SELECT r.*, u.name AS reporter_name
       FROM reports r JOIN users u ON u.id = r.user_id ${where} ORDER BY r.created_at DESC`).all(...params);
     return res.json({ ok: true, reports });
   } catch (error) { next(error); }

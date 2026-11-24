@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS reports (
 
 CREATE INDEX IF NOT EXISTS idx_reports_user_created ON reports(user_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_reports_status_created ON reports(status, created_at);
+CREATE INDEX IF NOT EXISTS idx_reports_created ON reports(created_at);
 
 CREATE TABLE IF NOT EXISTS report_photos (
   id INTEGER PRIMARY KEY,
@@ -38,6 +39,8 @@ CREATE TABLE IF NOT EXISTS report_photos (
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (report_id) REFERENCES reports(id) ON DELETE CASCADE
 );
+
+CREATE INDEX IF NOT EXISTS idx_report_photos_report_id ON report_photos(report_id);
 
 CREATE TRIGGER IF NOT EXISTS reports_updated_at
 AFTER UPDATE ON reports
