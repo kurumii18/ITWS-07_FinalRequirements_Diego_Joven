@@ -15,7 +15,9 @@ export class HomePage {
 
   constructor(public api: ApiService, private zone: NgZone, private router: Router, private changeDetector: ChangeDetectorRef) {}
 
-  ionViewWillEnter() { void this.loadReports(); }
+  // Overview is the first screen after sign-in, so always fetch current data
+  // instead of showing an old in-memory report list.
+  ionViewWillEnter() { void this.loadReports(this.isAdmin); }
 
   get recentReports() { return this.reports.slice(0, 3); }
   get isAdmin() { return this.api.user?.role === 'admin'; }
@@ -32,9 +34,9 @@ export class HomePage {
     return icons[category] || 'build-outline';
   }
 
-  async loadReports() {
+  async loadReports(forceRefresh = false) {
     this.updateView(() => { this.loading = true; this.error = ''; });
-    try { const reports = await this.api.reports(); this.updateView(() => { this.reports = reports; }); }
+    try { const reports = await this.api.reports(forceRefresh); this.updateView(() => { this.reports = reports; }); }
     catch (error) { this.updateView(() => { this.error = error instanceof Error ? error.message : 'Could not load your reports.'; }); }
     finally { this.updateView(() => { this.loading = false; }); }
   }
