@@ -40,7 +40,21 @@ export class ReportDetailPage {
     const timeout = new Promise<never>((_resolve, reject) => { timeoutId = window.setTimeout(() => reject(new Error('This report took too long to load. Check the server connection and try again.')), timeoutMs); });
     return Promise.race([request, timeout]).finally(() => { if (timeoutId !== undefined) window.clearTimeout(timeoutId); });
   }
-  async saveStatus() { if (!this.report || !this.isAdmin) return; this.updatingStatus = true; try { this.report = await this.api.updateStatus(this.id, this.selectedStatus); const toast = await this.toastController.create({ message: 'Report status updated.', duration: 1600, color: 'success' }); await toast.present(); } catch (error) { const toast = await this.toastController.create({ message: error instanceof Error ? error.message : 'Could not update status.', duration: 2200, color: 'danger' }); await toast.present(); } finally { this.updatingStatus = false; } }
+  async saveStatus() {
+    if (!this.report || !this.isAdmin) return;
+    this.zone.run(() => { this.updatingStatus = true; this.refreshView(); });
+    try {
+      const report = await this.withTimeout(this.api.updateStatus(this.id, this.selectedStatus), 7000);
+      this.zone.run(() => { this.report = report; this.selectedStatus = report.status; this.refreshView(); });
+      const toast = await this.toastController.create({ message: 'Report status updated.', duration: 1600, color: 'success' });
+      await toast.present();
+    } catch (error) {
+      const toast = await this.toastController.create({ message: error instanceof Error ? error.message : 'Could not update status.', duration: 2200, color: 'danger' });
+      await toast.present();
+    } finally {
+      this.zone.run(() => { this.updatingStatus = false; this.refreshView(); });
+    }
+  }
   async deleteReport() { if (!this.report || this.report.status !== 'Pending') return; const alert = await this.alertController.create({ header: 'Delete report?', message: 'This pending report will be permanently deleted.', buttons: [{ text: 'Cancel', role: 'cancel' }, { text: 'Delete', role: 'destructive', handler: async () => { try { await this.api.deleteReport(this.id); const toast = await this.toastController.create({ message: 'Report deleted.', duration: 1600, color: 'success' }); await toast.present(); await this.router.navigateByUrl('/reports'); } catch (error) { const toast = await this.toastController.create({ message: error instanceof Error ? error.message : 'Could not delete report.', duration: 2200, color: 'danger' }); await toast.present(); } } }] }); await alert.present(); }
   iconFor(category?: string) { return ({ furniture: 'chair-outline', plumbing: 'water-outline', electrical: 'bulb-outline', equipment: 'tv-outline' } as Record<string, string>)[category || ''] || 'construct-outline'; }
   photoUrl(path: string) { return `${environment.apiBaseUrl.replace(/\/api$/, '')}${path}`; }
