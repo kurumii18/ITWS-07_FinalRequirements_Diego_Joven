@@ -25,6 +25,9 @@ export class ServerConfigService {
   reset() { localStorage.removeItem(this.storageKey); localStorage.removeItem(this.serverVersionKey); }
 
   async discoverOnLocalNetwork() {
+    // A Funnel URL is stable and works beyond the local Wi-Fi. Do not replace
+    // it with a temporary LAN address during sign-in.
+    if (this.defaultServerUrl.startsWith('https://')) return null;
     if (!Capacitor.isNativePlatform()) return null;
     try {
       const response = await CampusFixDiscovery.discover({ timeout: 1600 });

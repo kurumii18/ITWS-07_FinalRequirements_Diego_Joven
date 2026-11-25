@@ -11,6 +11,9 @@ import reportRoutes from './routes/reports.js';
 import { uploadDirectory } from './middleware/upload.js';
 
 const app = express();
+// Tailscale Funnel terminates HTTPS before proxying to this local Express app.
+// Trust its forwarded protocol so generated update links stay HTTPS.
+app.set('trust proxy', true);
 const discoveryPort = 30303;
 const discoveryMessage = 'CAMPUSFIX_DISCOVER_V1';
 const releaseDirectory = path.resolve('../android/app/build/outputs/apk/debug');
