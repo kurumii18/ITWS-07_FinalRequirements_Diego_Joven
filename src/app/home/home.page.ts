@@ -1,4 +1,5 @@
 import { Component, NgZone } from '@angular/core';
+import { Router } from '@angular/router';
 import { ApiService, Report } from '../services/api.service';
 
 @Component({
@@ -12,12 +13,14 @@ export class HomePage {
   loading = false;
   error = '';
 
-  constructor(public api: ApiService, private zone: NgZone) {}
+  constructor(public api: ApiService, private zone: NgZone, private router: Router) {}
 
   ionViewWillEnter() { void this.loadReports(); }
 
   get recentReports() { return this.reports.slice(0, 3); }
   get isAdmin() { return this.api.user?.role === 'admin'; }
+
+  createReport() { void this.router.navigateByUrl('/reports/new'); }
 
   count(status: Report['status']) { return this.reports.filter((report) => report.status === status).length; }
 
