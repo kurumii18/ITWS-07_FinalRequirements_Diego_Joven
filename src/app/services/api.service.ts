@@ -59,10 +59,18 @@ export class ApiService {
     if (!(options.body instanceof FormData)) headers['Content-Type'] = 'application/json';
     if (authenticated) { const token = localStorage.getItem(this.tokenKey); if (token) headers['Authorization'] = `Bearer ${token}`; }
     if (Capacitor.isNativePlatform() && !(options.body instanceof FormData)) {
-      const response = await CampusFixHttp.request({ url: `${this.serverConfig.apiBaseUrl}${path}`, method: options.method || 'GET', headers, body: typeof options.body === 'string' ? options.body : undefined, connectTimeout: 3000, readTimeout: 5000 });
-      const payload = JSON.parse(response.body || '{}');
-      if (response.status < 200 || response.status >= 300 || !payload.ok) throw new Error(payload.message || 'Request failed.');
-      return payload as T;
+      try {
+        const response = await CampusFixHttp.request({ url: `${this.serverConfig.apiBaseUrl}${path}`, method: options.method || 'GET', headers, body: typeof options.body === 'string' ? options.body : undefined, connectTimeout: 3000, readTimeout: 5000 });
+        const payload = JSON.parse(response.body || '{}');
+        if (response.status < 200 || response.status >= 300 || !payload.ok) throw new Error(payload.message || 'Request failed.');
+        return payload as T;
+      } catch (error) {
+        if (!retriedAfterDiscovery) {
+          const foundServer = await this.serverConfig.discoverOnLocalNetwork();
+          if (foundServer) return this.request<T>(path, options, authenticated, true);
+        }
+        throw new Error('Could not reach the CampusFix server. Check that the phone and laptop are on the same Wi-Fi.');
+      }
     }
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), this.requestTimeoutMs);
