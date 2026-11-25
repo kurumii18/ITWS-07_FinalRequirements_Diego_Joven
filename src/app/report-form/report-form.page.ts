@@ -153,7 +153,7 @@ export class ReportFormPage {
       if (this.draftId && !this.editingId) await this.drafts.remove(this.draftId, this.api.user?.email || '');
       await Haptics.notification({ type: NotificationType.Success });
       await this.showToast(this.editingId ? 'Report updated successfully.' : (photos.length ? 'Report submitted. Photo upload will continue safely in the background.' : 'Report submitted successfully.'), 'success');
-      await this.router.navigate(['/reports', report.id]);
+      await this.router.navigateByUrl('/tabs/home', { replaceUrl: true });
       if (!this.editingId && photos.length) void this.queueEvidence(report.id, photos);
     } catch (error) {
       if (!this.editingId && this.isNetworkIssue(error)) {

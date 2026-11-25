@@ -41,14 +41,14 @@ export class ApiService {
     // The report is created first through Android's native HTTP client. Evidence
     // uploads are queued separately, so a WebView upload problem cannot block a
     // student from submitting the actual maintenance report.
-    if (!photos?.length) return this.request<{ report: Report }>('/reports', { method: 'POST', body: JSON.stringify(report) }).then((response) => { this.reportsCache = undefined; return response.report; });
+    if (!photos?.length) return this.request<{ report: Report }>('/reports', { method: 'POST', body: JSON.stringify(report) }).then((response) => { this.addToReportsCache(response.report); return response.report; });
     const body = new FormData();
     body.append('title', report.title); body.append('description', report.description); body.append('category', report.category); body.append('client_id', report.client_id);
     if (report.location_name) body.append('location_name', report.location_name);
     if (report.latitude !== undefined) body.append('latitude', String(report.latitude));
     if (report.longitude !== undefined) body.append('longitude', String(report.longitude));
     for (const photo of photos) body.append('photos', photo.blob, photo.filename);
-    return this.request<{ report: Report }>('/reports', { method: 'POST', body }).then((response) => { this.reportsCache = undefined; return response.report; });
+    return this.request<{ report: Report }>('/reports', { method: 'POST', body }).then((response) => { this.addToReportsCache(response.report); return response.report; });
   }
   addPhotos(id: number, photos: ReportPhotoUpload[]) {
     const body = new FormData();
@@ -65,7 +65,7 @@ export class ApiService {
     if (authenticated) { const token = localStorage.getItem(this.tokenKey); if (token) headers['Authorization'] = `Bearer ${token}`; }
     if (Capacitor.isNativePlatform() && !(options.body instanceof FormData)) {
       try {
-        const response = await CampusFixHttp.request({ url: `${this.serverConfig.apiBaseUrl}${path}`, method: options.method || 'GET', headers, body: typeof options.body === 'string' ? options.body : undefined, connectTimeout: 3000, readTimeout: 5000 });
+        const response = await this.withTimeout(CampusFixHttp.request({ url: `${this.serverConfig.apiBaseUrl}${path}`, method: options.method || 'GET', headers, body: typeof options.body === 'string' ? options.body : undefined, connectTimeout: 3000, readTimeout: 5000 }), 7000);
         const payload = JSON.parse(response.body || '{}');
         if (response.status < 200 || response.status >= 300 || !payload.ok) throw new Error(payload.message || 'Request failed.');
         return payload as T;
@@ -98,5 +98,17 @@ export class ApiService {
   private replaceCachedReport(updated: Report) {
     if (!this.reportsCache) return;
     this.reportsCache = this.reportsCache.map((report) => report.id === updated.id ? { ...report, ...updated } : report);
+  }
+
+  private addToReportsCache(created: Report) {
+    this.reportsCache = [created, ...(this.reportsCache || []).filter((report) => report.id !== created.id)];
+  }
+
+  private withTimeout<T>(request: Promise<T>, timeoutMs: number): Promise<T> {
+    let timeoutId: number | undefined;
+    const timeout = new Promise<never>((_resolve, reject) => {
+      timeoutId = window.setTimeout(() => reject(new Error('The CampusFix server took too long to respond. Please try again.')), timeoutMs);
+    });
+    return Promise.race([request, timeout]).finally(() => { if (timeoutId !== undefined) window.clearTimeout(timeoutId); });
   }
 }
