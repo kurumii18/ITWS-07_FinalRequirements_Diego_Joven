@@ -18,12 +18,15 @@ type UpdateResponse = {
 @Component({ selector: 'app-login', templateUrl: './login.page.html', styleUrls: ['./login.page.scss'], standalone: false })
 export class LoginPage {
   role = 'Student'; email = ''; password = '';
+  passwordVisible = false;
   checkingForUpdate = false;
   readonly appVersion = `Version ${environment.appVersionName}`;
 
   constructor(private router: Router, private toastController: ToastController, private api: ApiService, private serverConfig: ServerConfigService, private zone: NgZone) {}
 
   ionViewWillEnter() { void this.serverConfig.discoverOnLocalNetwork(); }
+
+  togglePasswordVisibility() { this.passwordVisible = !this.passwordVisible; }
 
   async signIn() {
     await this.serverConfig.discoverOnLocalNetwork();

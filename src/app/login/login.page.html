@@ -15,7 +15,7 @@
       </ion-segment>
       <form (ngSubmit)="signIn()">
         <ion-item lines="none"><ion-icon slot="start" name="mail-outline"></ion-icon><ion-label position="stacked">School email</ion-label><ion-input [(ngModel)]="email" name="email" type="email" autocomplete="email" placeholder="you@school.edu" required></ion-input></ion-item>
-        <ion-item lines="none"><ion-icon slot="start" name="lock-closed-outline"></ion-icon><ion-label position="stacked">Password</ion-label><ion-input [(ngModel)]="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required></ion-input></ion-item>
+        <ion-item lines="none"><ion-icon slot="start" name="lock-closed-outline"></ion-icon><ion-label position="stacked">Password</ion-label><ion-input [(ngModel)]="password" name="password" [type]="passwordVisible ? 'text' : 'password'" autocomplete="current-password" placeholder="Enter your password" required></ion-input><ion-button slot="end" class="password-toggle" type="button" fill="clear" [attr.aria-label]="passwordVisible ? 'Hide password' : 'Show password'" (click)="togglePasswordVisibility()"><ion-icon [name]="passwordVisible ? 'eye-off-outline' : 'eye-outline'"></ion-icon></ion-button></ion-item>
         <ion-button type="submit" expand="block"><span>Sign in as {{ role }}</span><ion-icon slot="end" name="arrow-forward-outline"></ion-icon></ion-button>
       </form>
     </section>
