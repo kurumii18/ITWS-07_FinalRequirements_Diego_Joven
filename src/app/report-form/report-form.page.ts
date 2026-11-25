@@ -18,7 +18,10 @@ export class ReportFormPage {
   title = ''; description = ''; category = ''; locationCaptured = false;
   latitude?: number; longitude?: number; locationName = '';
   locationMapUrl: SafeResourceUrl | null = null;
+  locationMapImageUrl: string | null = null;
   locationMapOpen = false;
+  interactiveMapOpen = false;
+  mapImageFailed = false;
   photos: CapturedPhoto[] = [];
   takingPhoto = false; locating = false; submitting = false;
   editingId?: number; draftId?: number;
@@ -43,6 +46,7 @@ export class ReportFormPage {
       this.locationName = report.location_name || '';
       this.locationCaptured = this.latitude !== undefined && this.longitude !== undefined;
       this.locationMapUrl = this.maps.preview(this.latitude, this.longitude);
+      this.locationMapImageUrl = this.maps.staticPreview(this.latitude, this.longitude);
     } catch { await this.router.navigateByUrl('/reports'); }
   }
 
@@ -59,6 +63,7 @@ export class ReportFormPage {
     this.longitude = draft.longitude;
     this.locationCaptured = draft.latitude !== undefined && draft.longitude !== undefined;
     this.locationMapUrl = this.maps.preview(this.latitude, this.longitude);
+    this.locationMapImageUrl = this.maps.staticPreview(this.latitude, this.longitude);
     this.photos = draft.photos.map((photo) => ({ filename: photo.filename, preview: photo.preview, localPath: photo.localPath || '', blob: this.dataUrlToBlob(photo.preview) }));
   }
 
@@ -96,6 +101,9 @@ export class ReportFormPage {
       this.locationName = `GPS: ${this.latitude.toFixed(6)}, ${this.longitude.toFixed(6)}`;
       this.locationCaptured = true;
       this.locationMapUrl = this.maps.preview(this.latitude, this.longitude);
+      this.locationMapImageUrl = this.maps.staticPreview(this.latitude, this.longitude);
+      this.mapImageFailed = false;
+      this.locationMapOpen = true;
       await Haptics.impact({ style: ImpactStyle.Medium });
       await this.showToast('Current GPS location attached.', 'success');
     } catch (error) {
@@ -104,8 +112,10 @@ export class ReportFormPage {
     } finally { this.locating = false; }
   }
 
-  openLocationMap() { this.locationMapOpen = true; }
-  closeLocationMap() { this.locationMapOpen = false; }
+  openLocationMap() { this.interactiveMapOpen = false; this.locationMapOpen = true; }
+  closeLocationMap() { this.locationMapOpen = false; this.interactiveMapOpen = false; }
+  showInteractiveMap() { this.interactiveMapOpen = true; }
+  markMapImageFailed() { this.mapImageFailed = true; }
 
   async saveDraft(automatic = false) {
     const ownerEmail = this.api.user?.email;

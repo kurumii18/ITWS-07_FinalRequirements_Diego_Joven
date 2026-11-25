@@ -12,6 +12,12 @@ export type DirectionSummary = {
 export class LocationMapService {
   constructor(private sanitizer: DomSanitizer) {}
 
+  staticPreview(latitude?: number | null, longitude?: number | null) {
+    if (latitude === undefined || latitude === null || longitude === undefined || longitude === null) return null;
+    const marker = `${latitude.toFixed(6)},${longitude.toFixed(6)},red-pushpin`;
+    return `https://staticmap.openstreetmap.de/staticmap.php?center=${latitude.toFixed(6)},${longitude.toFixed(6)}&zoom=17&size=640x400&maptype=mapnik&markers=${encodeURIComponent(marker)}`;
+  }
+
   preview(latitude?: number | null, longitude?: number | null, currentLatitude?: number | null, currentLongitude?: number | null): SafeResourceUrl | null {
     if (latitude === undefined || latitude === null || longitude === undefined || longitude === null) return null;
     const points = [{ latitude, longitude }];
