@@ -1,1 +1,29 @@
-<ion-content class="login-content"><div class="login-wrap"><div class="brand-mark"><ion-icon name="construct"></ion-icon></div><p class="eyebrow">CAMPUSFIX</p><h1>Make your campus<br><span>better, together.</span></h1><p class="intro">Report facility concerns and keep track of their progress in one place.</p><ion-segment [(ngModel)]="role"><ion-segment-button value="Student"><ion-label>Student</ion-label></ion-segment-button><ion-segment-button value="Administrator"><ion-label>Administrator</ion-label></ion-segment-button></ion-segment><form (ngSubmit)="signIn()"><ion-item lines="none"><ion-icon slot="start" name="mail-outline"></ion-icon><ion-input [(ngModel)]="email" name="email" type="email" placeholder="School email" required></ion-input></ion-item><ion-item lines="none"><ion-icon slot="start" name="lock-closed-outline"></ion-icon><ion-input [(ngModel)]="password" name="password" type="password" placeholder="Password" required></ion-input></ion-item><ion-button type="submit" expand="block">Sign in as {{ role }}</ion-button></form><button class="update-button" type="button" [disabled]="checkingForUpdate" (click)="checkForUpdates()"><ion-spinner *ngIf="checkingForUpdate" name="crescent"></ion-spinner><ion-icon *ngIf="!checkingForUpdate" name="refresh-outline"></ion-icon><span>{{ checkingForUpdate ? 'Checking for updates...' : 'Check for updates' }}</span><small>{{ appVersion }}</small></button><ion-button class="connection-button" fill="clear" size="small" routerLink="/connection"><ion-icon slot="start" name="wifi-outline"></ion-icon>Server connection</ion-button><p class="demo-note"><ion-icon name="information-circle-outline"></ion-icon>Use Server connection when the laptop Wi-Fi address changes.</p></div></ion-content>
+<ion-content class="login-content">
+  <main class="login-shell">
+    <header class="brand-hero">
+      <div class="brand-row"><div class="brand-mark"><ion-icon name="construct"></ion-icon></div><span>CampusFix</span></div>
+      <p class="eyebrow">CAMPUS REPORTING</p>
+      <h1>See an issue.<br><span>Start a fix.</span></h1>
+      <p class="intro">Report campus concerns, attach evidence, and follow every update in one place.</p>
+    </header>
+
+    <section class="login-card" aria-label="Sign in to CampusFix">
+      <div class="card-heading"><h2>Welcome back</h2><p>Choose your account type, then sign in.</p></div>
+      <ion-segment [(ngModel)]="role" aria-label="Account type">
+        <ion-segment-button value="Student"><ion-icon name="school-outline"></ion-icon><ion-label>Student</ion-label></ion-segment-button>
+        <ion-segment-button value="Administrator"><ion-icon name="shield-checkmark-outline"></ion-icon><ion-label>Administrator</ion-label></ion-segment-button>
+      </ion-segment>
+      <form (ngSubmit)="signIn()">
+        <ion-item lines="none"><ion-icon slot="start" name="mail-outline"></ion-icon><ion-label position="stacked">School email</ion-label><ion-input [(ngModel)]="email" name="email" type="email" autocomplete="email" placeholder="you@school.edu" required></ion-input></ion-item>
+        <ion-item lines="none"><ion-icon slot="start" name="lock-closed-outline"></ion-icon><ion-label position="stacked">Password</ion-label><ion-input [(ngModel)]="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required></ion-input></ion-item>
+        <ion-button type="submit" expand="block"><span>Sign in as {{ role }}</span><ion-icon slot="end" name="arrow-forward-outline"></ion-icon></ion-button>
+      </form>
+    </section>
+
+    <section class="utility-card" aria-label="Connection and updates">
+      <button class="utility-action" type="button" [disabled]="checkingForUpdate" (click)="checkForUpdates()"><span class="utility-icon"><ion-spinner *ngIf="checkingForUpdate" name="crescent"></ion-spinner><ion-icon *ngIf="!checkingForUpdate" name="refresh-outline"></ion-icon></span><span><strong>{{ checkingForUpdate ? 'Checking for updates...' : 'Check for updates' }}</strong><small>{{ appVersion }}</small></span><ion-icon name="chevron-forward-outline"></ion-icon></button>
+      <button class="utility-action" type="button" routerLink="/connection"><span class="utility-icon connection"><ion-icon name="wifi-outline"></ion-icon></span><span><strong>Server connection</strong><small>CampusFix finds your laptop automatically</small></span><ion-icon name="chevron-forward-outline"></ion-icon></button>
+    </section>
+    <p class="login-footer"><ion-icon name="shield-checkmark-outline"></ion-icon>Keep your reports clear, accurate, and respectful.</p>
+  </main>
+</ion-content>
