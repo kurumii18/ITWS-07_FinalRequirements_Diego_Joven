@@ -6,18 +6,23 @@ import { CampusFixDiscovery } from '../plugins/campusfix-discovery.plugin';
 @Injectable({ providedIn: 'root' })
 export class ServerConfigService {
   private readonly storageKey = 'campusfix.server-url';
+  private readonly serverVersionKey = 'campusfix.server-url-version';
 
-  get serverUrl() { return localStorage.getItem(this.storageKey) || this.defaultServerUrl; }
+  get serverUrl() {
+    const savedVersion = Number(localStorage.getItem(this.serverVersionKey));
+    return savedVersion === environment.appVersionCode ? (localStorage.getItem(this.storageKey) || this.defaultServerUrl) : this.defaultServerUrl;
+  }
   get apiBaseUrl() { return `${this.serverUrl}/api`; }
   get updateManifestUrl() { return `${this.apiBaseUrl}/app-update`; }
 
   save(serverUrl: string) {
     const normalized = this.normalize(serverUrl);
     localStorage.setItem(this.storageKey, normalized);
+    localStorage.setItem(this.serverVersionKey, String(environment.appVersionCode));
     return normalized;
   }
 
-  reset() { localStorage.removeItem(this.storageKey); }
+  reset() { localStorage.removeItem(this.storageKey); localStorage.removeItem(this.serverVersionKey); }
 
   async discoverOnLocalNetwork() {
     if (!Capacitor.isNativePlatform()) return null;

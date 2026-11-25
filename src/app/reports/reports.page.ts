@@ -1,4 +1,4 @@
-import { Component, NgZone } from '@angular/core';
+import { ChangeDetectorRef, Component, NgZone } from '@angular/core';
 import { Router } from '@angular/router';
 import { AlertController } from '@ionic/angular';
 import { ApiService, Report } from '../services/api.service';
@@ -8,12 +8,13 @@ export class ReportsPage {
   reports: Report[] = [];
   loading = false;
   error = '';
-  constructor(public api: ApiService, private router: Router, private alertController: AlertController, private zone: NgZone) {}
+  constructor(public api: ApiService, private router: Router, private alertController: AlertController, private zone: NgZone, private changeDetector: ChangeDetectorRef) {}
   ionViewWillEnter() { this.loadReports(); }
   get isAdmin() { return this.api.user?.role === 'admin'; }
   async logout() { const alert = await this.alertController.create({ header: 'Log out of CampusFix?', message: 'You will need to sign in again to manage reports.', buttons: [{ text: 'Cancel', role: 'cancel' }, { text: 'Log out', role: 'destructive', handler: () => { this.api.logout(); this.router.navigateByUrl('/login', { replaceUrl: true }); } }] }); await alert.present(); }
-  async loadReports(forceRefresh = false) { this.zone.run(() => { this.loading = true; this.error = ''; }); try { const reports = await this.api.reports(forceRefresh); this.zone.run(() => { this.reports = reports; }); } catch (error) { this.zone.run(() => { this.error = error instanceof Error ? error.message : 'Could not load reports.'; }); } finally { this.zone.run(() => { this.loading = false; }); } }
+  async loadReports(forceRefresh = false) { this.updateView(() => { this.loading = true; this.error = ''; }); try { const reports = await this.api.reports(forceRefresh); this.updateView(() => { this.reports = reports; }); } catch (error) { this.updateView(() => { this.error = error instanceof Error ? error.message : 'Could not load reports.'; }); } finally { this.updateView(() => { this.loading = false; }); } }
   get visibleReports() { return this.filter === 'All' ? this.reports : this.reports.filter(r => r.status === this.filter); }
   count(status: Report['status']) { return this.reports.filter((report) => report.status === status).length; }
   iconFor(category: string) { return ({ furniture: 'chair-outline', plumbing: 'water-outline', electrical: 'bulb-outline', equipment: 'tv-outline' } as Record<string, string>)[category] || 'construct-outline'; }
+  private updateView(update: () => void) { this.zone.run(() => { update(); this.changeDetector.detectChanges(); }); }
 }

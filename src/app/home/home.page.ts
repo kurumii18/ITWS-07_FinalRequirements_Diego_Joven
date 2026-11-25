@@ -1,4 +1,4 @@
-import { Component, NgZone } from '@angular/core';
+import { ChangeDetectorRef, Component, NgZone } from '@angular/core';
 import { Router } from '@angular/router';
 import { ApiService, Report } from '../services/api.service';
 
@@ -13,7 +13,7 @@ export class HomePage {
   loading = false;
   error = '';
 
-  constructor(public api: ApiService, private zone: NgZone, private router: Router) {}
+  constructor(public api: ApiService, private zone: NgZone, private router: Router, private changeDetector: ChangeDetectorRef) {}
 
   ionViewWillEnter() { void this.loadReports(); }
 
@@ -33,9 +33,11 @@ export class HomePage {
   }
 
   async loadReports() {
-    this.zone.run(() => { this.loading = true; this.error = ''; });
-    try { const reports = await this.api.reports(); this.zone.run(() => { this.reports = reports; }); }
-    catch (error) { this.zone.run(() => { this.error = error instanceof Error ? error.message : 'Could not load your reports.'; }); }
-    finally { this.zone.run(() => { this.loading = false; }); }
+    this.updateView(() => { this.loading = true; this.error = ''; });
+    try { const reports = await this.api.reports(); this.updateView(() => { this.reports = reports; }); }
+    catch (error) { this.updateView(() => { this.error = error instanceof Error ? error.message : 'Could not load your reports.'; }); }
+    finally { this.updateView(() => { this.loading = false; }); }
   }
+
+  private updateView(update: () => void) { this.zone.run(() => { update(); this.changeDetector.detectChanges(); }); }
 }
