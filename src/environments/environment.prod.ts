@@ -1,8 +1,8 @@
 export const environment = {
   production: true,
-  appVersionCode: 23,
-  appVersionName: '1.0.22',
+  appVersionCode: 24,
+  appVersionName: '1.0.23',
   // Same-Wi-Fi Android demo URL. Change this when the laptop's LAN IP changes.
-  apiBaseUrl: 'http://192.168.1.102:3000/api',
-  updateManifestUrl: 'http://192.168.1.102:3000/api/app-update'
+  apiBaseUrl: 'http://192.168.100.77:3000/api',
+  updateManifestUrl: 'http://192.168.100.77:3000/api/app-update'
 };

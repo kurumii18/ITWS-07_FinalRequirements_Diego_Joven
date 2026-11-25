@@ -7,6 +7,7 @@ import { CampusFixHttp } from '../plugins/campusfix-http.plugin';
 export class ConnectionPage {
   serverUrl = '';
   testing = false;
+  discovering = false;
   connected = false;
   message = '';
 
@@ -32,6 +33,18 @@ export class ConnectionPage {
     } catch (error) {
       this.zone.run(() => { this.connected = false; this.message = error instanceof Error ? `Could not connect in time. Check that the CampusFix server is running and that both devices use the same Wi-Fi. ${error.message}` : 'Could not connect in time. Check that the CampusFix server is running and that both devices use the same Wi-Fi.'; this.refreshView(); });
     } finally { this.zone.run(() => { this.testing = false; this.refreshView(); }); }
+  }
+
+  async findServerAutomatically() {
+    this.zone.run(() => { this.discovering = true; this.message = ''; this.refreshView(); });
+    try {
+      const serverUrl = await this.serverConfig.discoverOnLocalNetwork();
+      if (!serverUrl) throw new Error('CampusFix was not found. Keep both devices on the same Wi-Fi and start the server on the laptop.');
+      this.zone.run(() => { this.serverUrl = serverUrl; this.message = `Found CampusFix at ${serverUrl}. Testing the connection...`; this.connected = false; this.refreshView(); });
+      await this.testAndSave();
+    } catch (error) {
+      this.zone.run(() => { this.connected = false; this.message = error instanceof Error ? error.message : 'CampusFix was not found on this Wi-Fi network.'; this.refreshView(); });
+    } finally { this.zone.run(() => { this.discovering = false; this.refreshView(); }); }
   }
 
   reset() {

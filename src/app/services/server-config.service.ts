@@ -1,5 +1,7 @@
 import { Injectable } from '@angular/core';
+import { Capacitor } from '@capacitor/core';
 import { environment } from '../../environments/environment';
+import { CampusFixDiscovery } from '../plugins/campusfix-discovery.plugin';
 
 @Injectable({ providedIn: 'root' })
 export class ServerConfigService {
@@ -16,6 +18,16 @@ export class ServerConfigService {
   }
 
   reset() { localStorage.removeItem(this.storageKey); }
+
+  async discoverOnLocalNetwork() {
+    if (!Capacitor.isNativePlatform()) return null;
+    try {
+      const response = await CampusFixDiscovery.discover({ timeout: 1600 });
+      return response.ok ? this.save(response.serverUrl) : null;
+    } catch {
+      return null;
+    }
+  }
 
   normalize(serverUrl: string) {
     const candidate = serverUrl.trim().match(/^https?:\/\//i) ? serverUrl.trim() : `http://${serverUrl.trim()}`;

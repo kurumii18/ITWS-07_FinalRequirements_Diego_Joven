@@ -23,7 +23,10 @@ export class LoginPage {
 
   constructor(private router: Router, private toastController: ToastController, private api: ApiService, private serverConfig: ServerConfigService, private zone: NgZone) {}
 
+  ionViewWillEnter() { void this.serverConfig.discoverOnLocalNetwork(); }
+
   async signIn() {
+    await this.serverConfig.discoverOnLocalNetwork();
     try {
       const user = await this.api.login(this.email, this.password);
       await this.zone.run(() => this.showUpdateMessage(`Welcome back, ${user.name}.`));
@@ -36,6 +39,7 @@ export class LoginPage {
   async checkForUpdates() {
     this.zone.run(() => { this.checkingForUpdate = true; });
     try {
+      await this.serverConfig.discoverOnLocalNetwork();
       const response = Capacitor.isNativePlatform()
         ? await CampusFixHttp.request({ url: this.serverConfig.updateManifestUrl, headers: { Accept: 'application/json' }, connectTimeout: 3000, readTimeout: 5000 })
         : undefined;
