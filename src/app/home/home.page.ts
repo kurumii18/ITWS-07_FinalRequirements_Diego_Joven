@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, NgZone } from '@angular/core';
+import { ChangeDetectorRef, Component, NgZone, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ApiService, Report } from '../services/api.service';
 
@@ -8,16 +8,16 @@ import { ApiService, Report } from '../services/api.service';
   styleUrls: ['home.page.scss'],
   standalone: false,
 })
-export class HomePage {
+export class HomePage implements OnInit {
   reports: Report[] = [];
   loading = false;
   error = '';
 
   constructor(public api: ApiService, private zone: NgZone, private router: Router, private changeDetector: ChangeDetectorRef) {}
 
-  // Overview is the first screen after sign-in, so always fetch current data
-  // instead of showing an old in-memory report list.
-  ionViewWillEnter() { void this.loadReports(this.isAdmin); }
+  // This portal uses Angular router-outlet, so use Angular's lifecycle hook
+  // rather than an Ionic page hook to load the Overview data.
+  ngOnInit() { void this.loadReports(this.isAdmin); }
 
   get recentReports() { return this.reports.slice(0, 3); }
   get isAdmin() { return this.api.user?.role === 'admin'; }

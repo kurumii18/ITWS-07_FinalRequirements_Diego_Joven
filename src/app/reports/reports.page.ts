@@ -1,17 +1,17 @@
-import { ChangeDetectorRef, Component, NgZone } from '@angular/core';
+import { ChangeDetectorRef, Component, NgZone, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AlertController } from '@ionic/angular';
 import { ApiService, Report } from '../services/api.service';
 @Component({ selector: 'app-reports', templateUrl: './reports.page.html', styleUrls: ['./reports.page.scss'], standalone: false })
-export class ReportsPage {
+export class ReportsPage implements OnInit {
   filter = 'All';
   reports: Report[] = [];
   loading = false;
   error = '';
   constructor(public api: ApiService, private router: Router, private alertController: AlertController, private zone: NgZone, private changeDetector: ChangeDetectorRef) {}
-  // Staff must see the live queue when opening this tab; the toolbar refresh
-  // remains available for an explicit retry.
-  ionViewWillEnter() { this.loadReports(this.isAdmin); }
+  // This portal uses Angular router-outlet, so use Angular's lifecycle hook
+  // to load the live staff queue as soon as the route is opened.
+  ngOnInit() { void this.loadReports(this.isAdmin); }
   get isAdmin() { return this.api.user?.role === 'admin'; }
   async logout() { const alert = await this.alertController.create({ header: 'Log out of CampusFix?', message: 'You will need to sign in again to manage reports.', buttons: [{ text: 'Cancel', role: 'cancel' }, { text: 'Log out', role: 'destructive', handler: () => { this.api.logout(); this.router.navigateByUrl('/login', { replaceUrl: true }); } }] }); await alert.present(); }
   async loadReports(forceRefresh = false) { this.updateView(() => { this.loading = true; this.error = ''; }); try { const reports = await this.api.reports(forceRefresh); this.updateView(() => { this.reports = reports; }); } catch (error) { this.updateView(() => { this.error = error instanceof Error ? error.message : 'Could not load reports.'; }); } finally { this.updateView(() => { this.loading = false; }); } }
