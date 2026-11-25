@@ -15,3 +15,5 @@ ion-badge.rejected { --background:#fde7e7; --color:#973333; }
 .photo-tile ion-spinner { --color:#28735a; }
 .photo-tile small { color:#587086; font-size:10px; padding:8px; text-align:center; }
 .photo-tile img { height:100%; object-fit:cover; width:100%; }
+
+.location-card { padding:0; overflow:hidden; }.location-heading { align-items:flex-start; display:flex; justify-content:space-between; padding:16px 16px 12px; }.location-heading h2 { margin-bottom:5px; }.location-heading p { color:#718296; font-size:10px; line-height:1.45; margin:0; max-width:235px; }.location-heading > ion-icon { color:#2d765c; font-size:28px; }.map-frame { background:#e8f0ec; border-top:1px solid #e5ece8; border-bottom:1px solid #e5ece8; height:205px; overflow:hidden; }.map-frame iframe { border:0; display:block; height:100%; width:100%; }.directions-button { --background:#21694f; --border-radius:0; --color:#fff; height:48px; margin:0; text-transform:none; }.no-map { align-items:center; background:#f4f8f6; color:#77889a; display:flex; flex-direction:column; font-size:11px; gap:7px; padding:24px; text-align:center; }.no-map ion-icon { color:#57917b; font-size:27px; }

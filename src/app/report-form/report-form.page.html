@@ -20,6 +20,11 @@
     <section class="capture-section">
       <h2>Location</h2><p>Attach your current GPS coordinates to help staff find the issue.</p>
       <button type="button" class="capture-button" (click)="captureLocation()" [disabled]="locating"><ion-icon name="location-outline"></ion-icon><span><strong>{{ locating ? 'Finding location...' : (locationCaptured ? 'Location captured' : 'Use current location') }}</strong><small>{{ locationCaptured ? locationName : 'Uses your phone GPS after permission is allowed.' }}</small></span><ion-icon [name]="locationCaptured ? 'checkmark-circle' : 'chevron-forward-outline'"></ion-icon></button>
+      <article *ngIf="locationCaptured && locationMapUrl as mapUrl" class="location-map-preview">
+        <div class="map-preview-heading"><div><ion-icon name="location"></ion-icon><span>Report pin added</span></div><button type="button" (click)="openLocationInMaps()">Open map</button></div>
+        <iframe [src]="mapUrl" title="Selected report location" loading="lazy"></iframe>
+        <p><ion-icon name="walk-outline"></ion-icon> This pin is included with the report so staff can get directions to the issue.</p>
+      </article>
     </section>
 
     <div class="submit-wrap"><ion-button *ngIf="!editingId" type="button" fill="outline" expand="block" (click)="saveDraft()" [disabled]="submitting"><ion-icon slot="start" name="cloud-offline-outline"></ion-icon>Save offline draft</ion-button><ion-button type="submit" expand="block" [disabled]="!title || !category || !description || submitting">{{ submitting ? 'Saving...' : (editingId ? 'Save changes' : 'Submit report') }}</ion-button><p>{{ editingId ? 'Your changes will be sent to campus staff.' : 'Drafts stay on this phone until you submit them.' }}</p></div>

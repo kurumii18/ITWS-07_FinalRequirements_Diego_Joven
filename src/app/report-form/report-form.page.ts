@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ToastController } from '@ionic/angular';
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
@@ -8,6 +9,7 @@ import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { ApiService, ReportPhotoUpload } from '../services/api.service';
 import { OfflineDraftsService, OfflineReportDraft } from '../services/offline-drafts.service';
 import { UploadQueueService } from '../services/upload-queue.service';
+import { LocationMapService } from '../services/location-map.service';
 
 type CapturedPhoto = ReportPhotoUpload & { preview: string; localPath: string };
 
@@ -15,11 +17,12 @@ type CapturedPhoto = ReportPhotoUpload & { preview: string; localPath: string };
 export class ReportFormPage {
   title = ''; description = ''; category = ''; locationCaptured = false;
   latitude?: number; longitude?: number; locationName = '';
+  locationMapUrl: SafeResourceUrl | null = null;
   photos: CapturedPhoto[] = [];
   takingPhoto = false; locating = false; submitting = false;
   editingId?: number; draftId?: number;
 
-  constructor(private router: Router, private route: ActivatedRoute, private toastController: ToastController, private api: ApiService, private drafts: OfflineDraftsService, private uploads: UploadQueueService) {
+  constructor(private router: Router, private route: ActivatedRoute, private toastController: ToastController, private api: ApiService, private drafts: OfflineDraftsService, private uploads: UploadQueueService, public maps: LocationMapService) {
     const id = Number(route.snapshot.paramMap.get('id'));
     this.editingId = id || undefined;
     const draft = Number(route.snapshot.queryParamMap.get('draft'));
@@ -38,6 +41,7 @@ export class ReportFormPage {
       this.longitude = report.longitude ?? undefined;
       this.locationName = report.location_name || '';
       this.locationCaptured = this.latitude !== undefined && this.longitude !== undefined;
+      this.locationMapUrl = this.maps.preview(this.latitude, this.longitude);
     } catch { await this.router.navigateByUrl('/reports'); }
   }
 
@@ -53,6 +57,7 @@ export class ReportFormPage {
     this.latitude = draft.latitude;
     this.longitude = draft.longitude;
     this.locationCaptured = draft.latitude !== undefined && draft.longitude !== undefined;
+    this.locationMapUrl = this.maps.preview(this.latitude, this.longitude);
     this.photos = draft.photos.map((photo) => ({ filename: photo.filename, preview: photo.preview, localPath: photo.localPath || '', blob: this.dataUrlToBlob(photo.preview) }));
   }
 
@@ -89,6 +94,7 @@ export class ReportFormPage {
       this.longitude = position.coords.longitude;
       this.locationName = `GPS: ${this.latitude.toFixed(6)}, ${this.longitude.toFixed(6)}`;
       this.locationCaptured = true;
+      this.locationMapUrl = this.maps.preview(this.latitude, this.longitude);
       await Haptics.impact({ style: ImpactStyle.Medium });
       await this.showToast('Current GPS location attached.', 'success');
     } catch (error) {
@@ -96,6 +102,8 @@ export class ReportFormPage {
       await this.showToast(error instanceof Error ? error.message : 'Could not capture your location.', 'danger');
     } finally { this.locating = false; }
   }
+
+  async openLocationInMaps() { await this.maps.openDirections(this.latitude, this.longitude); }
 
   async saveDraft(automatic = false) {
     const ownerEmail = this.api.user?.email;

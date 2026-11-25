@@ -1,26 +1,28 @@
 import { ChangeDetectorRef, Component, NgZone } from '@angular/core';
+import { SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
 import { Router } from '@angular/router';
 import { AlertController, ToastController } from '@ionic/angular';
-import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
 import { environment } from '../../environments/environment';
 import { ApiService, Report } from '../services/api.service';
 import { CampusFixHttp } from '../plugins/campusfix-http.plugin';
+import { LocationMapService } from '../services/location-map.service';
 @Component({ selector: 'app-report-detail', templateUrl: './report-detail.page.html', styleUrls: ['./report-detail.page.scss'], standalone: false })
 export class ReportDetailPage {
   id = 1; report?: Report; loading = true; error = ''; selectedStatus: Report['status'] = 'Pending'; updatingStatus = false;
   photoSources: Record<string, string> = {};
   failedPhotos: Record<string, boolean> = {};
-  constructor(route: ActivatedRoute, private router: Router, public api: ApiService, private alertController: AlertController, private toastController: ToastController, private zone: NgZone, private changeDetector: ChangeDetectorRef) { this.id = Number(route.snapshot.paramMap.get('id')) || 1; }
+  mapPreview: SafeResourceUrl | null = null;
+  constructor(route: ActivatedRoute, private router: Router, public api: ApiService, private alertController: AlertController, private toastController: ToastController, private zone: NgZone, private changeDetector: ChangeDetectorRef, public maps: LocationMapService) { this.id = Number(route.snapshot.paramMap.get('id')) || 1; }
   get isAdmin() { return this.api.user?.role === 'admin'; }
   ionViewWillEnter() { this.loadReport(); }
   async loadReport() {
     const cached = this.api.cachedReport(this.id);
-    this.zone.run(() => { this.report = cached; this.selectedStatus = cached?.status || 'Pending'; this.loading = !cached; this.error = ''; this.photoSources = {}; this.failedPhotos = {}; this.refreshView(); });
+    this.zone.run(() => { this.report = cached; this.mapPreview = this.maps.preview(cached?.latitude, cached?.longitude); this.selectedStatus = cached?.status || 'Pending'; this.loading = !cached; this.error = ''; this.photoSources = {}; this.failedPhotos = {}; this.refreshView(); });
     try {
       const report = await this.withTimeout(this.api.report(this.id), 7000);
-      this.zone.run(() => { this.report = report; this.selectedStatus = report.status; this.error = ''; this.refreshView(); });
+      this.zone.run(() => { this.report = report; this.mapPreview = this.maps.preview(report.latitude, report.longitude); this.selectedStatus = report.status; this.error = ''; this.refreshView(); });
       void this.loadPhotoSources(report);
     } catch (error) {
       this.zone.run(() => { this.error = cached ? '' : (error instanceof Error ? error.message : 'Could not load this report.'); this.refreshView(); });
@@ -50,6 +52,6 @@ export class ReportDetailPage {
       }
     }));
   }
-  async openMap() { if (!this.report?.latitude || !this.report?.longitude) return; await Browser.open({ url: `https://www.google.com/maps?q=${this.report.latitude},${this.report.longitude}` }); }
+  async openMap() { await this.maps.openDirections(this.report?.latitude, this.report?.longitude); }
   private refreshView() { this.changeDetector.detectChanges(); }
 }
