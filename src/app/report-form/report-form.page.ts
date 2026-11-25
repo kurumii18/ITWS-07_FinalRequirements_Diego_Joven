@@ -18,6 +18,7 @@ export class ReportFormPage {
   title = ''; description = ''; category = ''; locationCaptured = false;
   latitude?: number; longitude?: number; locationName = '';
   locationMapUrl: SafeResourceUrl | null = null;
+  locationMapOpen = false;
   photos: CapturedPhoto[] = [];
   takingPhoto = false; locating = false; submitting = false;
   editingId?: number; draftId?: number;
@@ -103,7 +104,8 @@ export class ReportFormPage {
     } finally { this.locating = false; }
   }
 
-  async openLocationInMaps() { await this.maps.openDirections(this.latitude, this.longitude); }
+  openLocationMap() { this.locationMapOpen = true; }
+  closeLocationMap() { this.locationMapOpen = false; }
 
   async saveDraft(automatic = false) {
     const ownerEmail = this.api.user?.email;

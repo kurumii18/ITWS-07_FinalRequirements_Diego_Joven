@@ -22,9 +22,21 @@
       <div class="location-heading"><div><h2>Reported location</h2><p *ngIf="report.latitude && report.longitude">The report pin helps staff find the exact issue.</p><p *ngIf="!report.latitude || !report.longitude">Location was not added to this report.</p></div><ion-icon name="map-outline"></ion-icon></div>
       <ng-container *ngIf="mapPreview as mapUrl; else noMap">
         <div class="map-frame"><iframe [src]="mapUrl" title="Reported issue location" loading="lazy"></iframe></div>
-        <ion-button class="directions-button" expand="block" (click)="openMap()"><ion-icon slot="start" name="navigate-outline"></ion-icon>Get directions to this issue</ion-button>
+        <ion-button class="directions-button" expand="block" (click)="openMap()"><ion-icon slot="start" name="navigate-outline"></ion-icon>Open CampusFix directions</ion-button>
       </ng-container>
       <ng-template #noMap><div class="no-map"><ion-icon name="location-outline"></ion-icon><span>This report does not have a GPS pin.</span></div></ng-template>
     </section>
   </ng-container>
+
+  <ion-modal [isOpen]="mapModalOpen" (didDismiss)="closeMap()">
+    <ng-template>
+      <ion-header class="ion-no-border"><ion-toolbar><ion-title>Find this issue</ion-title><ion-buttons slot="end"><ion-button (click)="closeMap()" aria-label="Close directions"><ion-icon name="close-outline"></ion-icon></ion-button></ion-buttons></ion-toolbar></ion-header>
+      <ion-content class="navigation-modal-content">
+        <div class="navigation-map"><iframe *ngIf="navigationMapPreview || mapPreview" [src]="navigationMapPreview || mapPreview" title="Issue location and route guidance"></iframe></div>
+        <section class="guidance-card"><div *ngIf="locatingForDirections" class="finding-location"><ion-spinner></ion-spinner><span>Finding your current location…</span></div><ng-container *ngIf="!locatingForDirections && navigation"><div class="direction-arrow" [style.transform]="'rotate(' + navigation.bearing + 'deg)'"><ion-icon name="arrow-up-outline"></ion-icon></div><div><p class="distance">{{ navigation.distanceLabel }}</p><p class="direction-text">Head <strong>{{ navigation.directionLabel }}</strong> toward the report pin.</p></div></ng-container><ng-container *ngIf="!locatingForDirections && !navigation"><ion-icon name="location-outline"></ion-icon><div><p class="distance">Report location pinned</p><p class="direction-text">Allow GPS to see your distance and direction.</p></div></ng-container></section>
+        <ion-button class="refresh-location-button" expand="block" fill="outline" (click)="findDirectionFromCurrentLocation()" [disabled]="locatingForDirections"><ion-icon slot="start" name="locate-outline"></ion-icon>Refresh my location</ion-button>
+        <p class="navigation-note">CampusFix calculates a straight-line direction from your GPS position to the issue. It does not open Google Maps.</p>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
 </ion-content>

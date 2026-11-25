@@ -4,16 +4,21 @@ import { ActivatedRoute } from '@angular/router';
 import { Router } from '@angular/router';
 import { AlertController, ToastController } from '@ionic/angular';
 import { Capacitor } from '@capacitor/core';
+import { Geolocation } from '@capacitor/geolocation';
 import { environment } from '../../environments/environment';
 import { ApiService, Report } from '../services/api.service';
 import { CampusFixHttp } from '../plugins/campusfix-http.plugin';
-import { LocationMapService } from '../services/location-map.service';
+import { DirectionSummary, LocationMapService } from '../services/location-map.service';
 @Component({ selector: 'app-report-detail', templateUrl: './report-detail.page.html', styleUrls: ['./report-detail.page.scss'], standalone: false })
 export class ReportDetailPage {
   id = 1; report?: Report; loading = true; error = ''; selectedStatus: Report['status'] = 'Pending'; updatingStatus = false;
   photoSources: Record<string, string> = {};
   failedPhotos: Record<string, boolean> = {};
   mapPreview: SafeResourceUrl | null = null;
+  mapModalOpen = false;
+  locatingForDirections = false;
+  navigation?: DirectionSummary | null;
+  navigationMapPreview: SafeResourceUrl | null = null;
   constructor(route: ActivatedRoute, private router: Router, public api: ApiService, private alertController: AlertController, private toastController: ToastController, private zone: NgZone, private changeDetector: ChangeDetectorRef, public maps: LocationMapService) { this.id = Number(route.snapshot.paramMap.get('id')) || 1; }
   get isAdmin() { return this.api.user?.role === 'admin'; }
   ionViewWillEnter() { this.loadReport(); }
@@ -52,6 +57,30 @@ export class ReportDetailPage {
       }
     }));
   }
-  async openMap() { await this.maps.openDirections(this.report?.latitude, this.report?.longitude); }
+  openMap() {
+    if (!this.report?.latitude || !this.report.longitude) return;
+    this.mapModalOpen = true;
+    this.navigation = null;
+    this.navigationMapPreview = this.maps.preview(this.report.latitude, this.report.longitude);
+    void this.findDirectionFromCurrentLocation();
+  }
+  closeMap() { this.mapModalOpen = false; }
+  async findDirectionFromCurrentLocation() {
+    if (!this.report?.latitude || !this.report.longitude) return;
+    this.locatingForDirections = true;
+    try {
+      const permission = await Geolocation.requestPermissions();
+      if (permission.location === 'denied') throw new Error('Location permission was not allowed.');
+      const position = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+      this.zone.run(() => {
+        this.navigation = this.maps.directionTo(position.coords.latitude, position.coords.longitude, this.report!.latitude, this.report!.longitude);
+        this.navigationMapPreview = this.maps.preview(this.report!.latitude, this.report!.longitude, position.coords.latitude, position.coords.longitude);
+        this.refreshView();
+      });
+    } catch (error) {
+      const toast = await this.toastController.create({ message: error instanceof Error ? error.message : 'Could not get your current location.', duration: 2200, color: 'warning' });
+      await toast.present();
+    } finally { this.zone.run(() => { this.locatingForDirections = false; this.refreshView(); }); }
+  }
   private refreshView() { this.changeDetector.detectChanges(); }
 }

@@ -44,7 +44,7 @@
       <div class="category-icon"><ion-icon [name]="iconFor(report.category)"></ion-icon></div>
       <div class="report-body">
         <div class="title-row"><h2>{{ report.title }}</h2><ion-badge [class]="report.status.toLowerCase().replace(' ', '-')">{{ report.status }}</ion-badge></div>
-        <p>{{ report.category | titlecase }} · {{ report.created_at | date:'mediumDate' }}</p>
+        <p class="report-meta"><span class="report-category">{{ report.category | titlecase }}</span><span class="meta-separator">•</span><span>{{ report.created_at | date:'mediumDate' }}</span></p>
         <small><ion-icon name="location-outline"></ion-icon>{{ report.location_name || 'Location not added' }}</small>
       </div>
       <ion-icon name="chevron-forward-outline" class="forward"></ion-icon>
