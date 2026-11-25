@@ -54,7 +54,7 @@ export class ApiService {
   updateStatus(id: number, status: Report['status']) { return this.request<{ report: Report }>(`/reports/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }).then((response) => { this.replaceCachedReport(response.report); return response.report; }); }
   deleteReport(id: number) { return this.request<void>(`/reports/${id}`, { method: 'DELETE' }).then(() => { if (this.reportsCache) this.reportsCache = this.reportsCache.filter((report) => report.id !== id); }); }
 
-  private async request<T>(path: string, options: RequestInit = {}, authenticated = true): Promise<T> {
+  private async request<T>(path: string, options: RequestInit = {}, authenticated = true, retriedAfterDiscovery = false): Promise<T> {
     const headers: Record<string, string> = { ...(options.headers as Record<string, string> || {}) };
     if (!(options.body instanceof FormData)) headers['Content-Type'] = 'application/json';
     if (authenticated) { const token = localStorage.getItem(this.tokenKey); if (token) headers['Authorization'] = `Bearer ${token}`; }
@@ -72,6 +72,10 @@ export class ApiService {
       if (!response.ok || !payload.ok) throw new Error(payload.message || 'Request failed.');
       return payload as T;
     } catch (error) {
+      if (Capacitor.isNativePlatform() && !retriedAfterDiscovery) {
+        const foundServer = await this.serverConfig.discoverOnLocalNetwork();
+        if (foundServer) return this.request<T>(path, options, authenticated, true);
+      }
       if (error instanceof DOMException && error.name === 'AbortError') throw new Error('The CampusFix server did not respond. Check the Wi-Fi connection and try again.');
       if (error instanceof TypeError && error.message.toLowerCase().includes('fetch')) throw new Error('Could not reach the CampusFix server. Check that the phone and laptop are on the same Wi-Fi.');
       throw error;
