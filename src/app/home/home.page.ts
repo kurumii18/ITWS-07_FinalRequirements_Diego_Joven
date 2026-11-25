@@ -17,6 +17,7 @@ export class HomePage {
   ionViewWillEnter() { void this.loadReports(); }
 
   get recentReports() { return this.reports.slice(0, 3); }
+  get isAdmin() { return this.api.user?.role === 'admin'; }
 
   count(status: Report['status']) { return this.reports.filter((report) => report.status === status).length; }
 

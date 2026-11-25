@@ -33,7 +33,7 @@ export class LoginPage {
     try {
       const user = await this.api.login(this.email, this.password);
       await this.zone.run(() => this.showUpdateMessage(`Welcome back, ${user.name}.`));
-      await this.zone.run(() => this.router.navigateByUrl(user.role === 'admin' ? '/reports' : '/home'));
+      await this.zone.run(() => this.router.navigateByUrl('/tabs/home'));
     } catch (error) {
       await this.showUpdateMessage(error instanceof Error ? error.message : 'Could not sign in.');
     }

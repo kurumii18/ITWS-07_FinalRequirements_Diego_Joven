@@ -8,11 +8,17 @@ const routes: Routes = [
   },
   {
     path: 'home',
-    loadChildren: () => import('./home/home.module').then( m => m.HomePageModule)
+    redirectTo: 'tabs/home',
+    pathMatch: 'full'
+  },
+  {
+    path: 'tabs',
+    loadChildren: () => import('./tabs/tabs.module').then(m => m.TabsPageModule)
   },
   {
     path: 'reports',
-    loadChildren: () => import('./reports/reports.module').then(m => m.ReportsPageModule)
+    redirectTo: 'tabs/reports',
+    pathMatch: 'full'
   },
   {
     path: 'drafts',
@@ -36,7 +42,8 @@ const routes: Routes = [
   },
   {
     path: 'profile',
-    loadChildren: () => import('./profile/profile.module').then(m => m.ProfilePageModule)
+    redirectTo: 'tabs/profile',
+    pathMatch: 'full'
   },
   {
     path: 'help',
