@@ -19,7 +19,7 @@ export class ReportFormPage {
   latitude?: number; longitude?: number; locationName = '';
   locationMapUrl: SafeResourceUrl | null = null;
   locationMapImageUrl: string | null = null;
-  locationMapOpen = false;
+  locationMapVisible = false;
   interactiveMapOpen = false;
   mapImageFailed = false;
   photos: CapturedPhoto[] = [];
@@ -103,7 +103,8 @@ export class ReportFormPage {
       this.locationMapUrl = this.maps.preview(this.latitude, this.longitude);
       this.locationMapImageUrl = this.maps.staticPreview(this.latitude, this.longitude);
       this.mapImageFailed = false;
-      this.locationMapOpen = true;
+      this.locationMapVisible = false;
+      this.interactiveMapOpen = false;
       await Haptics.impact({ style: ImpactStyle.Medium });
       await this.showToast('Current GPS location attached.', 'success');
     } catch (error) {
@@ -112,8 +113,10 @@ export class ReportFormPage {
     } finally { this.locating = false; }
   }
 
-  openLocationMap() { this.interactiveMapOpen = false; this.locationMapOpen = true; }
-  closeLocationMap() { this.locationMapOpen = false; this.interactiveMapOpen = false; }
+  toggleLocationMap() {
+    this.locationMapVisible = !this.locationMapVisible;
+    if (!this.locationMapVisible) this.interactiveMapOpen = false;
+  }
   showInteractiveMap() { this.interactiveMapOpen = true; }
   markMapImageFailed() { this.mapImageFailed = true; }
 

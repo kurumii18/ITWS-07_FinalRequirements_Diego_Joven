@@ -21,9 +21,13 @@
       <h2>Location</h2><p>Attach your current GPS coordinates to help staff find the issue.</p>
       <button type="button" class="capture-button" (click)="captureLocation()" [disabled]="locating"><ion-icon name="location-outline"></ion-icon><span><strong>{{ locating ? 'Finding location...' : (locationCaptured ? 'Location captured' : 'Use current location') }}</strong><small>{{ locationCaptured ? locationName : 'Uses your phone GPS after permission is allowed.' }}</small></span><ion-icon [name]="locationCaptured ? 'checkmark-circle' : 'chevron-forward-outline'"></ion-icon></button>
       <article *ngIf="locationCaptured && locationMapImageUrl as mapImageUrl" class="location-map-preview">
-        <div class="map-preview-heading"><div><ion-icon name="location"></ion-icon><span>Report pin added</span></div><button type="button" (click)="openLocationMap()">View map</button></div>
-        <img [src]="mapImageUrl" (error)="markMapImageFailed()" alt="Selected report location map">
-        <div *ngIf="mapImageFailed" class="map-image-fallback"><ion-icon name="map-outline"></ion-icon><span>Map preview is unavailable. Your GPS pin is still saved.</span></div>
+        <div class="map-preview-heading"><div><ion-icon name="location"></ion-icon><span>Report pin added</span></div><button type="button" (click)="toggleLocationMap()">{{ locationMapVisible ? 'Hide map' : 'View map' }}</button></div>
+        <ng-container *ngIf="locationMapVisible">
+          <img *ngIf="!interactiveMapOpen" [src]="mapImageUrl" (error)="markMapImageFailed()" alt="Selected report location map">
+          <iframe *ngIf="interactiveMapOpen && locationMapUrl as mapUrl" class="inline-map-frame" [src]="mapUrl" title="Selected report location"></iframe>
+          <div *ngIf="mapImageFailed" class="map-image-fallback"><ion-icon name="map-outline"></ion-icon><span>Map preview is unavailable. Your GPS pin is still saved.</span></div>
+          <button *ngIf="!interactiveMapOpen" type="button" class="inline-map-action" (click)="showInteractiveMap()"><ion-icon name="expand-outline"></ion-icon>Open interactive map</button>
+        </ng-container>
         <p><ion-icon name="walk-outline"></ion-icon> This pin is included with the report so staff can get directions to the issue.</p>
       </article>
     </section>
@@ -31,7 +35,4 @@
     <div class="submit-wrap"><ion-button *ngIf="!editingId" type="button" fill="outline" expand="block" (click)="saveDraft()" [disabled]="submitting"><ion-icon slot="start" name="cloud-offline-outline"></ion-icon>Save offline draft</ion-button><ion-button type="submit" expand="block" [disabled]="!title || !category || !description || submitting">{{ submitting ? 'Saving...' : (editingId ? 'Save changes' : 'Submit report') }}</ion-button><p>{{ editingId ? 'Your changes will be sent to campus staff.' : 'Drafts stay on this phone until you submit them.' }}</p></div>
   </form>
 
-  <ion-modal [isOpen]="locationMapOpen" (didDismiss)="closeLocationMap()">
-    <ng-template><ion-header class="ion-no-border"><ion-toolbar><ion-title>Report location</ion-title><ion-buttons slot="end"><ion-button (click)="closeLocationMap()" aria-label="Close map"><ion-icon name="close-outline"></ion-icon></ion-button></ion-buttons></ion-toolbar></ion-header><ion-content class="map-modal-content"><div class="map-modal-intro"><div><h2>GPS pin added</h2><p>This map pin will be sent with the report.</p></div><ion-icon name="location"></ion-icon></div><img *ngIf="!interactiveMapOpen && locationMapImageUrl" class="full-map-image" [src]="locationMapImageUrl" (error)="markMapImageFailed()" alt="Selected report location map"><iframe *ngIf="interactiveMapOpen && locationMapUrl as mapUrl" class="full-map-frame" [src]="mapUrl" title="Selected report location"></iframe><ion-button *ngIf="!interactiveMapOpen" class="interactive-map-button" expand="block" fill="outline" (click)="showInteractiveMap()"><ion-icon slot="start" name="expand-outline"></ion-icon>Open interactive map</ion-button><p class="map-network-note"><ion-icon name="information-circle-outline"></ion-icon>The fast map preview appears first. Your GPS pin still saves without internet.</p></ion-content></ng-template>
-  </ion-modal>
 </ion-content>
