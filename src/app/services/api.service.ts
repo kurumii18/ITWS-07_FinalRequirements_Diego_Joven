@@ -37,12 +37,17 @@ export class ApiService {
   cachedReport(id: number) { return this.reportsCache?.find((report) => report.id === id); }
   report(id: number) { return this.request<{ report: Report }>(`/reports/${id}`).then((response) => response.report); }
   createReport(payload: { title: string; description: string; category: string; location_name?: string; latitude?: number; longitude?: number; client_id: string; photos?: ReportPhotoUpload[] }) {
+    const { photos, ...report } = payload;
+    // The report is created first through Android's native HTTP client. Evidence
+    // uploads are queued separately, so a WebView upload problem cannot block a
+    // student from submitting the actual maintenance report.
+    if (!photos?.length) return this.request<{ report: Report }>('/reports', { method: 'POST', body: JSON.stringify(report) }).then((response) => { this.reportsCache = undefined; return response.report; });
     const body = new FormData();
-    body.append('title', payload.title); body.append('description', payload.description); body.append('category', payload.category); body.append('client_id', payload.client_id);
-    if (payload.location_name) body.append('location_name', payload.location_name);
-    if (payload.latitude !== undefined) body.append('latitude', String(payload.latitude));
-    if (payload.longitude !== undefined) body.append('longitude', String(payload.longitude));
-    for (const photo of payload.photos || []) body.append('photos', photo.blob, photo.filename);
+    body.append('title', report.title); body.append('description', report.description); body.append('category', report.category); body.append('client_id', report.client_id);
+    if (report.location_name) body.append('location_name', report.location_name);
+    if (report.latitude !== undefined) body.append('latitude', String(report.latitude));
+    if (report.longitude !== undefined) body.append('longitude', String(report.longitude));
+    for (const photo of photos) body.append('photos', photo.blob, photo.filename);
     return this.request<{ report: Report }>('/reports', { method: 'POST', body }).then((response) => { this.reportsCache = undefined; return response.report; });
   }
   addPhotos(id: number, photos: ReportPhotoUpload[]) {
