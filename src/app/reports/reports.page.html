@@ -1,2 +1,55 @@
-<ion-header class="ion-no-border"><ion-toolbar><ion-buttons *ngIf="!isAdmin" slot="start"><ion-back-button defaultHref="/home"></ion-back-button></ion-buttons><ion-title>{{ isAdmin ? 'All Reports' : 'My Reports' }}</ion-title><ion-buttons slot="end"><ion-button *ngIf="!isAdmin" routerLink="/drafts" aria-label="Offline drafts"><ion-icon name="folder-open-outline"></ion-icon></ion-button><ion-button *ngIf="!isAdmin" routerLink="/reports/new" aria-label="Create report"><ion-icon name="add-circle-outline"></ion-icon></ion-button><ion-button *ngIf="isAdmin" (click)="logout()" aria-label="Log out"><ion-icon name="log-out-outline"></ion-icon></ion-button></ion-buttons></ion-toolbar></ion-header>
-<ion-content class="reports-content"><div class="intro"><h1>Your reports</h1><p>View and follow up on campus concerns.</p></div><ion-segment [(ngModel)]="filter" scrollable="true"><ion-segment-button value="All"><ion-label>All</ion-label></ion-segment-button><ion-segment-button value="Pending"><ion-label>Pending</ion-label></ion-segment-button><ion-segment-button value="In Progress"><ion-label>In Progress</ion-label></ion-segment-button><ion-segment-button value="Resolved"><ion-label>Resolved</ion-label></ion-segment-button></ion-segment><div class="report-cards"><ion-spinner *ngIf="loading" class="loader"></ion-spinner><p *ngIf="error" class="state-message">{{ error }}</p><p *ngIf="!loading && !error && !visibleReports.length" class="state-message">No reports yet. Create your first report below.</p><a *ngFor="let report of visibleReports" class="report-card" [routerLink]="['/reports', report.id]"><div class="category-icon"><ion-icon [name]="iconFor(report.category)"></ion-icon></div><div class="report-body"><div class="title-row"><h2>{{ report.title }}</h2><ion-badge [class]="report.status.toLowerCase().replace(' ', '-')">{{ report.status }}</ion-badge></div><p>{{ report.category | titlecase }} · {{ report.created_at | date:'mediumDate' }}</p><small><ion-icon name="location-outline"></ion-icon>{{ report.location_name || 'Location not added' }}</small></div><ion-icon name="chevron-forward-outline" class="forward"></ion-icon></a></div><a class="new-report" routerLink="/reports/new"><ion-icon name="add"></ion-icon><span><strong>Create a new report</strong><small>Tell us what needs fixing</small></span></a></ion-content>
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons *ngIf="!isAdmin" slot="start"><ion-back-button defaultHref="/home"></ion-back-button></ion-buttons>
+    <ion-title>{{ isAdmin ? 'Report queue' : 'My reports' }}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="loadReports(true)" [disabled]="loading" aria-label="Refresh reports"><ion-icon name="refresh-outline"></ion-icon></ion-button>
+      <ion-button *ngIf="!isAdmin" routerLink="/drafts" aria-label="Offline drafts"><ion-icon name="folder-open-outline"></ion-icon></ion-button>
+      <ion-button *ngIf="!isAdmin" routerLink="/reports/new" aria-label="Create report"><ion-icon name="add-circle-outline"></ion-icon></ion-button>
+      <ion-button *ngIf="isAdmin" (click)="logout()" aria-label="Log out"><ion-icon name="log-out-outline"></ion-icon></ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="reports-content">
+  <div class="intro">
+    <p class="eyebrow">{{ isAdmin ? 'CAMPUSFIX STAFF' : 'CAMPUSFIX' }}</p>
+    <h1>{{ isAdmin ? 'Campus report queue' : 'Your reports' }}</h1>
+    <p>{{ isAdmin ? 'Review, update, and resolve reported concerns.' : 'Follow every campus concern you have submitted.' }}</p>
+  </div>
+
+  <section *ngIf="isAdmin" class="queue-summary" aria-label="Report queue summary">
+    <div><strong>{{ count('Pending') }}</strong><span>Pending</span></div>
+    <div><strong>{{ count('In Progress') }}</strong><span>In progress</span></div>
+    <div><strong>{{ count('Resolved') }}</strong><span>Resolved</span></div>
+  </section>
+
+  <ion-segment [(ngModel)]="filter" scrollable="true">
+    <ion-segment-button value="All"><ion-label>All</ion-label></ion-segment-button>
+    <ion-segment-button value="Pending"><ion-label>Pending</ion-label></ion-segment-button>
+    <ion-segment-button value="In Progress"><ion-label>In Progress</ion-label></ion-segment-button>
+    <ion-segment-button value="Resolved"><ion-label>Resolved</ion-label></ion-segment-button>
+  </ion-segment>
+
+  <div class="report-cards">
+    <div *ngIf="loading" class="loading-state"><ion-spinner></ion-spinner><span>Refreshing reports...</span></div>
+    <p *ngIf="error" class="state-message">{{ error }}</p>
+    <section *ngIf="!loading && !error && !visibleReports.length" class="empty-state">
+      <ion-icon name="clipboard-outline"></ion-icon>
+      <h2>{{ isAdmin ? 'No reports in this view' : 'No reports yet' }}</h2>
+      <p>{{ isAdmin ? 'Try another status filter or refresh the queue.' : 'When you submit a campus concern, its progress will appear here.' }}</p>
+      <ion-button *ngIf="!isAdmin" routerLink="/reports/new">Create a report</ion-button>
+    </section>
+    <a *ngFor="let report of visibleReports" class="report-card" [routerLink]="['/reports', report.id]">
+      <div class="category-icon"><ion-icon [name]="iconFor(report.category)"></ion-icon></div>
+      <div class="report-body">
+        <div class="title-row"><h2>{{ report.title }}</h2><ion-badge [class]="report.status.toLowerCase().replace(' ', '-')">{{ report.status }}</ion-badge></div>
+        <p>{{ report.category | titlecase }} · {{ report.created_at | date:'mediumDate' }}</p>
+        <small><ion-icon name="location-outline"></ion-icon>{{ report.location_name || 'Location not added' }}</small>
+      </div>
+      <ion-icon name="chevron-forward-outline" class="forward"></ion-icon>
+    </a>
+  </div>
+
+  <a *ngIf="!isAdmin" class="new-report" routerLink="/reports/new"><ion-icon name="add"></ion-icon><span><strong>Create a new report</strong><small>Tell us what needs fixing</small></span></a>
+</ion-content>
