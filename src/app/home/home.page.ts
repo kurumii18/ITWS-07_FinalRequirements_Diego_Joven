@@ -20,7 +20,7 @@ export class HomePage {
   get recentReports() { return this.reports.slice(0, 3); }
   get isAdmin() { return this.api.user?.role === 'admin'; }
 
-  createReport() { void this.router.navigateByUrl('/reports/new'); }
+  async createReport() { await this.zone.run(() => this.router.navigateByUrl('/reports/new')); }
 
   count(status: Report['status']) { return this.reports.filter((report) => report.status === status).length; }
 

@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, NgZone } from '@angular/core';
 import { Router } from '@angular/router';
 import { ApiService } from '../services/api.service';
 import { AlertController } from '@ionic/angular';
@@ -11,7 +11,7 @@ export class ProfilePage {
   resolvedReports = 0;
   pendingSyncCount = 0;
 
-  constructor(private router: Router, public api: ApiService, private alertController: AlertController, private drafts: OfflineDraftsService, private uploads: UploadQueueService) {}
+  constructor(private router: Router, public api: ApiService, private alertController: AlertController, private drafts: OfflineDraftsService, private uploads: UploadQueueService, private zone: NgZone) {}
 
   get initials() {
     return (this.api.user?.name || 'Student').split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
@@ -38,7 +38,7 @@ export class ProfilePage {
       message: 'You will need to sign in again to access your reports.',
       buttons: [
         { text: 'Cancel', role: 'cancel' },
-        { text: 'Log out', role: 'destructive', handler: () => { this.api.logout(); this.router.navigateByUrl('/login', { replaceUrl: true }); } },
+        { text: 'Log out', role: 'destructive', handler: () => this.zone.run(() => { this.api.logout(); void this.router.navigateByUrl('/login', { replaceUrl: true }); }) },
       ],
     });
     await alert.present();

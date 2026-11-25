@@ -16,11 +16,6 @@ const routes: Routes = [
     loadChildren: () => import('./tabs/tabs.module').then(m => m.TabsPageModule)
   },
   {
-    path: 'reports',
-    redirectTo: 'tabs/reports',
-    pathMatch: 'full'
-  },
-  {
     path: 'drafts',
     loadChildren: () => import('./drafts/drafts.module').then(m => m.DraftsPageModule)
   },
@@ -39,6 +34,11 @@ const routes: Routes = [
   {
     path: 'reports/:id',
     loadChildren: () => import('./report-detail/report-detail.module').then(m => m.ReportDetailPageModule)
+  },
+  {
+    path: 'reports',
+    redirectTo: 'tabs/reports',
+    pathMatch: 'full'
   },
   {
     path: 'profile',
