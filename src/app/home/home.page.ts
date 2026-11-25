@@ -19,7 +19,8 @@ export class HomePage implements OnInit {
   // rather than an Ionic page hook to load the Overview data.
   ngOnInit() { void this.loadReports(this.isAdmin); }
 
-  get recentReports() { return this.reports.slice(0, 3); }
+  // Staff need a slightly wider snapshot of the live queue on Overview.
+  get recentReports() { return this.reports.slice(0, this.isAdmin ? 4 : 3); }
   get isAdmin() { return this.api.user?.role === 'admin'; }
 
   async createReport() { await this.zone.run(() => this.router.navigateByUrl('/reports/new')); }
