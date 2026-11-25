@@ -41,6 +41,7 @@ router.get('/', (req, res, next) => {
     const params = [];
     const conditions = [];
     if (req.user.role !== 'admin') { conditions.push('r.user_id = ?'); params.push(req.user.id); }
+    if (req.query.client_id?.trim()) { conditions.push('r.client_id = ?'); params.push(req.query.client_id.trim()); }
     if (req.query.status && validStatuses.has(req.query.status)) { conditions.push('r.status = ?'); params.push(req.query.status); }
     if (req.query.search?.trim()) { conditions.push('(r.title LIKE ? OR r.category LIKE ?)'); params.push(`%${req.query.search.trim()}%`, `%${req.query.search.trim()}%`); }
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';

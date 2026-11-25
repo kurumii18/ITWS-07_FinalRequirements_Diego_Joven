@@ -25,6 +25,7 @@ export class ReportFormPage {
   photos: CapturedPhoto[] = [];
   takingPhoto = false; locating = false; submitting = false;
   editingId?: number; draftId?: number;
+  private readonly clientId = crypto.randomUUID();
 
   constructor(private router: Router, private route: ActivatedRoute, private toastController: ToastController, private api: ApiService, private drafts: OfflineDraftsService, private uploads: UploadQueueService, public maps: LocationMapService) {
     const id = Number(route.snapshot.paramMap.get('id'));
@@ -149,7 +150,7 @@ export class ReportFormPage {
       const photos = [...this.photos];
       const report = this.editingId
         ? await this.api.updateReport(this.editingId, payload)
-        : await this.api.createReport({ ...payload, client_id: crypto.randomUUID() });
+        : await this.api.createReport({ ...payload, client_id: this.clientId });
       if (this.draftId && !this.editingId) await this.drafts.remove(this.draftId, this.api.user?.email || '');
       await Haptics.notification({ type: NotificationType.Success });
       await this.showToast(this.editingId ? 'Report updated successfully.' : (photos.length ? 'Report submitted. Photo upload will continue safely in the background.' : 'Report submitted successfully.'), 'success');
@@ -157,6 +158,14 @@ export class ReportFormPage {
       if (!this.editingId && photos.length) void this.queueEvidence(report.id, photos);
     } catch (error) {
       if (!this.editingId && this.isNetworkIssue(error)) {
+        const acceptedReport = await this.api.reportByClientId(this.clientId).catch(() => null);
+        if (acceptedReport) {
+          if (this.draftId) await this.drafts.remove(this.draftId, this.api.user?.email || '');
+          await Haptics.notification({ type: NotificationType.Success });
+          await this.showToast('Report submitted successfully.', 'success');
+          await this.router.navigateByUrl('/tabs/home', { replaceUrl: true });
+          return;
+        }
         await this.saveDraft(true);
         await Haptics.notification({ type: NotificationType.Warning });
         await this.showToast('You appear to be offline. This report was saved as a draft.', 'warning');
@@ -194,7 +203,7 @@ export class ReportFormPage {
 
   private isNetworkIssue(error: unknown) {
     const message = error instanceof Error ? error.message.toLowerCase() : '';
-    return !navigator.onLine || message.includes('failed to fetch') || message.includes('network') || message.includes('connection');
+    return !navigator.onLine || message.includes('failed to fetch') || message.includes('network') || message.includes('connection') || message.includes('could not reach');
   }
 
   private async showToast(message: string, color: 'success' | 'warning' | 'danger') {

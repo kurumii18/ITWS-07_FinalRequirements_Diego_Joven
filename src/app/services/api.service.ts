@@ -36,6 +36,7 @@ export class ApiService {
   }
   cachedReport(id: number) { return this.reportsCache?.find((report) => report.id === id); }
   report(id: number) { return this.request<{ report: Report }>(`/reports/${id}`).then((response) => response.report); }
+  reportByClientId(clientId: string) { return this.request<{ reports: Report[] }>(`/reports?client_id=${encodeURIComponent(clientId)}`).then((response) => response.reports[0] || null); }
   createReport(payload: { title: string; description: string; category: string; location_name?: string; latitude?: number; longitude?: number; client_id: string; photos?: ReportPhotoUpload[] }) {
     const { photos, ...report } = payload;
     // The report is created first through Android's native HTTP client. Evidence
@@ -64,11 +65,9 @@ export class ApiService {
     if (!(options.body instanceof FormData)) headers['Content-Type'] = 'application/json';
     if (authenticated) { const token = localStorage.getItem(this.tokenKey); if (token) headers['Authorization'] = `Bearer ${token}`; }
     if (Capacitor.isNativePlatform() && !(options.body instanceof FormData)) {
+      let response: { status: number; body: string };
       try {
-        const response = await this.withTimeout(CampusFixHttp.request({ url: `${this.serverConfig.apiBaseUrl}${path}`, method: options.method || 'GET', headers, body: typeof options.body === 'string' ? options.body : undefined, connectTimeout: 3000, readTimeout: 5000 }), 7000);
-        const payload = JSON.parse(response.body || '{}');
-        if (response.status < 200 || response.status >= 300 || !payload.ok) throw new Error(payload.message || 'Request failed.');
-        return payload as T;
+        response = await this.withTimeout(CampusFixHttp.request({ url: `${this.serverConfig.apiBaseUrl}${path}`, method: options.method || 'GET', headers, body: typeof options.body === 'string' ? options.body : undefined, connectTimeout: 3000, readTimeout: 5000 }), 7000);
       } catch (error) {
         if (!retriedAfterDiscovery) {
           const foundServer = await this.serverConfig.discoverOnLocalNetwork();
@@ -76,6 +75,9 @@ export class ApiService {
         }
         throw new Error('Could not reach the CampusFix server. Check that the phone and laptop are on the same Wi-Fi.');
       }
+      const payload = JSON.parse(response.body || '{}');
+      if (response.status < 200 || response.status >= 300 || !payload.ok) throw new Error(payload.message || 'Request failed.');
+      return payload as T;
     }
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), this.requestTimeoutMs);
