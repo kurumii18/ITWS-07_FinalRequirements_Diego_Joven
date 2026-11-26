@@ -4,8 +4,8 @@
 
 export const environment = {
   production: false,
-  appVersionCode: 59,
-  appVersionName: '1.0.58',
+  appVersionCode: 60,
+  appVersionName: '1.0.59',
   apiBaseUrl: 'https://desktop-ggdomg4.tailecb9d5.ts.net/api',
   updateManifestUrl: 'https://desktop-ggdomg4.tailecb9d5.ts.net/api/app-update'
 };

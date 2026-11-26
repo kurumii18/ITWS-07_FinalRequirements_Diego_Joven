@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, ElementRef, NgZone, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, NgZone } from '@angular/core';
 import { SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
 import { Router } from '@angular/router';
@@ -8,7 +8,6 @@ import { Geolocation } from '@capacitor/geolocation';
 import { environment } from '../../environments/environment';
 import { ApiService, Report } from '../services/api.service';
 import { CampusFixHttp } from '../plugins/campusfix-http.plugin';
-import * as L from 'leaflet';
 import { DirectionSummary, LocationMapService } from '../services/location-map.service';
 @Component({ selector: 'app-report-detail', templateUrl: './report-detail.page.html', styleUrls: ['./report-detail.page.scss'], standalone: false })
 export class ReportDetailPage {
@@ -19,11 +18,8 @@ export class ReportDetailPage {
   mapModalOpen = false;
   locatingForDirections = false;
   navigation?: DirectionSummary | null;
-  @ViewChild('navigationMap') navigationMapElement?: ElementRef<HTMLDivElement>;
-  private navigationLeafletMap?: L.Map;
-  private reportMarker?: L.Marker;
-  private adminMarker?: L.Marker;
-  private adminLocation?: L.LatLng;
+  navigationMapPreview: SafeResourceUrl | null = null;
+  adminLocationLabel = '';
   constructor(route: ActivatedRoute, private router: Router, public api: ApiService, private alertController: AlertController, private toastController: ToastController, private zone: NgZone, private changeDetector: ChangeDetectorRef, public maps: LocationMapService) { this.id = Number(route.snapshot.paramMap.get('id')) || 1; }
   get isAdmin() { return this.api.user?.role === 'admin'; }
   ionViewWillEnter() { this.loadReport(); }
@@ -81,12 +77,12 @@ export class ReportDetailPage {
     if (!this.report?.latitude || !this.report.longitude) return;
     this.mapModalOpen = true;
     this.navigation = null;
-    this.adminLocation = undefined;
+    this.adminLocationLabel = '';
+    this.navigationMapPreview = this.maps.preview(this.report.latitude, this.report.longitude);
     this.refreshView();
     void this.findDirectionFromCurrentLocation();
   }
-  onDirectionsPresented() { this.initializeNavigationMap(); }
-  closeMap() { this.mapModalOpen = false; this.adminLocation = undefined; this.destroyNavigationMap(); }
+  closeMap() { this.mapModalOpen = false; }
   async findDirectionFromCurrentLocation() {
     if (!this.report?.latitude || !this.report.longitude) return;
     this.locatingForDirections = true;
@@ -96,53 +92,14 @@ export class ReportDetailPage {
       const position = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
       this.zone.run(() => {
         this.navigation = this.maps.directionTo(position.coords.latitude, position.coords.longitude, this.report!.latitude, this.report!.longitude);
-        this.updateAdminMarker(position.coords.latitude, position.coords.longitude);
+        this.navigationMapPreview = this.maps.preview(this.report!.latitude, this.report!.longitude, position.coords.latitude, position.coords.longitude);
+        this.adminLocationLabel = `${position.coords.latitude.toFixed(6)}, ${position.coords.longitude.toFixed(6)}`;
         this.refreshView();
       });
     } catch (error) {
       const toast = await this.toastController.create({ message: error instanceof Error ? error.message : 'Could not get your current location.', duration: 2200, color: 'warning' });
       await toast.present();
     } finally { this.zone.run(() => { this.locatingForDirections = false; this.refreshView(); }); }
-  }
-  private initializeNavigationMap() {
-    if (!this.report?.latitude || !this.report.longitude || !this.navigationMapElement?.nativeElement) return;
-    this.destroyNavigationMap();
-    const reportLocation = L.latLng(this.report.latitude, this.report.longitude);
-    this.navigationLeafletMap = L.map(this.navigationMapElement.nativeElement, { zoomControl: true }).setView(reportLocation, 17);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
-      maxZoom: 19,
-    }).addTo(this.navigationLeafletMap);
-    this.reportMarker = L.marker(reportLocation, { icon: this.markerIcon('report'), title: 'Reported issue' })
-      .addTo(this.navigationLeafletMap)
-      .bindPopup('Reported issue');
-    window.setTimeout(() => this.navigationLeafletMap?.invalidateSize(), 0);
-    if (this.adminLocation) this.updateAdminMarker(this.adminLocation.lat, this.adminLocation.lng);
-  }
-  private updateAdminMarker(latitude: number, longitude: number) {
-    const currentLocation = L.latLng(latitude, longitude);
-    this.adminLocation = currentLocation;
-    if (!this.navigationLeafletMap) return;
-    if (this.adminMarker) this.adminMarker.setLatLng(currentLocation);
-    else this.adminMarker = L.marker(currentLocation, { icon: this.markerIcon('admin'), title: 'Your current location' }).addTo(this.navigationLeafletMap).bindPopup('Your current location');
-    const reportLocation = L.latLng(this.report!.latitude!, this.report!.longitude!);
-    this.navigationLeafletMap.fitBounds(L.latLngBounds([reportLocation, currentLocation]), { padding: [42, 42], maxZoom: 17 });
-  }
-  private markerIcon(type: 'report' | 'admin') {
-    const color = type === 'report' ? '#cf3e37' : '#2376ce';
-    const label = type === 'report' ? 'Report' : 'You';
-    return L.divIcon({
-      className: 'campusfix-map-marker-wrap',
-      html: `<span class="campusfix-map-marker" style="background:${color}"></span><small>${label}</small>`,
-      iconSize: [45, 39],
-      iconAnchor: [22, 30],
-    });
-  }
-  private destroyNavigationMap() {
-    this.navigationLeafletMap?.remove();
-    this.navigationLeafletMap = undefined;
-    this.reportMarker = undefined;
-    this.adminMarker = undefined;
   }
   private refreshView() { this.changeDetector.detectChanges(); }
 }
