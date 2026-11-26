@@ -39,4 +39,4 @@
 * { box-sizing: border-box; }
 body { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
 /* Keep the final dashboard card above the app-wide fixed bottom navigation. */
-.dashboard-content .recent-section { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+.dashboard-content .recent-section { padding-bottom: calc(190px + env(safe-area-inset-bottom)) !important; }
