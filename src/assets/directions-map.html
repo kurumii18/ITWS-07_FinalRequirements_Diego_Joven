@@ -17,7 +17,7 @@
     const admin = [Number(parameters.get('adminLat')), Number(parameters.get('adminLng'))];
     const valid = (point) => Number.isFinite(point[0]) && Number.isFinite(point[1]);
     const map = L.map('map', { zoomControl: true }).setView(report, 17);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors &copy; CARTO' }).addTo(map);
+    L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
     const marker = (color, label) => L.divIcon({ className: '', html: `<div class="campusfix-marker"><i style="background:${color}"></i><small>${label}</small></div>`, iconSize: [54, 39], iconAnchor: [27, 29] });
     if (valid(report)) L.marker(report, { icon: marker('#cf3e37', 'Report') }).addTo(map);
     if (valid(admin)) {
