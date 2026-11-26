@@ -23,9 +23,8 @@
       </form>
     </section>
 
-    <section class="utility-card" aria-label="Connection and updates">
+    <section class="utility-card" aria-label="App updates">
       <button class="utility-action" type="button" [disabled]="checkingForUpdate" (click)="checkForUpdates()"><span class="utility-icon"><ion-spinner *ngIf="checkingForUpdate" name="crescent"></ion-spinner><ion-icon *ngIf="!checkingForUpdate" name="refresh-outline"></ion-icon></span><span><strong>{{ checkingForUpdate ? 'Checking for updates...' : 'Check for updates' }}</strong><small>{{ appVersion }}</small></span><ion-icon name="chevron-forward-outline"></ion-icon></button>
-      <button class="utility-action" type="button" routerLink="/connection"><span class="utility-icon connection"><ion-icon name="wifi-outline"></ion-icon></span><span><strong>Server connection</strong><small>CampusFix finds your laptop automatically</small></span><ion-icon name="chevron-forward-outline"></ion-icon></button>
     </section>
     <p class="login-footer"><ion-icon name="shield-checkmark-outline"></ion-icon>Keep your reports clear, accurate, and respectful.</p>
   </main>

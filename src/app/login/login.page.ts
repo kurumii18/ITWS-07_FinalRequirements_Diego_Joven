@@ -62,7 +62,7 @@ export class LoginPage {
         await this.showUpdateMessage('Android could not start the download. Please install the newest APK directly from Chrome.');
       }
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Could not check for updates. Open Server connection and verify the laptop address.';
+      const message = error instanceof Error ? error.message : 'Could not check for updates. Check your internet connection and try again.';
       await this.showUpdateMessage(message);
     } finally { this.zone.run(() => { this.checkingForUpdate = false; }); }
   }
