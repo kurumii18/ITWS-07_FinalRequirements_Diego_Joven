@@ -106,8 +106,8 @@ export class ReportDetailPage {
     this.destroyNavigationMap();
     const reportLocation = L.latLng(this.report.latitude, this.report.longitude);
     this.navigationLeafletMap = L.map(this.navigationMapElement.nativeElement, { zoomControl: true }).setView(reportLocation, 17);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors',
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
       maxZoom: 19,
     }).addTo(this.navigationLeafletMap);
     this.reportMarker = L.marker(reportLocation, { icon: this.markerIcon('report'), title: 'Reported issue' })

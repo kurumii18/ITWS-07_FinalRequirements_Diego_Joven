@@ -1,7 +1,7 @@
 export const environment = {
   production: true,
-  appVersionCode: 56,
-  appVersionName: '1.0.55',
+  appVersionCode: 57,
+  appVersionName: '1.0.56',
   // Same-Wi-Fi Android demo URL. Change this when the laptop's LAN IP changes.
   apiBaseUrl: 'https://desktop-ggdomg4.tailecb9d5.ts.net/api',
   updateManifestUrl: 'https://desktop-ggdomg4.tailecb9d5.ts.net/api/app-update'
