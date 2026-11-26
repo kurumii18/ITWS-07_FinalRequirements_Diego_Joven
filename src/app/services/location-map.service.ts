@@ -8,26 +8,11 @@ export type DirectionSummary = {
   directionLabel: string;
 };
 
+export type MapPinPosition = { left: number; top: number };
+
 @Injectable({ providedIn: 'root' })
 export class LocationMapService {
   constructor(private sanitizer: DomSanitizer) {}
-
-  staticPreview(latitude?: number | null, longitude?: number | null) {
-    if (latitude === undefined || latitude === null || longitude === undefined || longitude === null) return null;
-    const marker = `${latitude.toFixed(6)},${longitude.toFixed(6)},red-pushpin`;
-    return `https://staticmap.openstreetmap.de/staticmap.php?center=${latitude.toFixed(6)},${longitude.toFixed(6)}&zoom=17&size=640x400&maptype=mapnik&markers=${encodeURIComponent(marker)}`;
-  }
-
-  staticDirectionsPreview(reportLatitude?: number | null, reportLongitude?: number | null, currentLatitude?: number | null, currentLongitude?: number | null) {
-    if ([reportLatitude, reportLongitude, currentLatitude, currentLongitude].some((value) => value === undefined || value === null)) return null;
-    const centerLatitude = (reportLatitude! + currentLatitude!) / 2;
-    const centerLongitude = (reportLongitude! + currentLongitude!) / 2;
-    const markers = [
-      `${reportLatitude!.toFixed(6)},${reportLongitude!.toFixed(6)},red-pushpin`,
-      `${currentLatitude!.toFixed(6)},${currentLongitude!.toFixed(6)},blue-pushpin`,
-    ].join('|');
-    return `https://staticmap.openstreetmap.de/staticmap.php?center=${centerLatitude.toFixed(6)},${centerLongitude.toFixed(6)}&zoom=16&size=720x500&maptype=mapnik&markers=${encodeURIComponent(markers)}`;
-  }
 
   preview(latitude?: number | null, longitude?: number | null, currentLatitude?: number | null, currentLongitude?: number | null): SafeResourceUrl | null {
     if (latitude === undefined || latitude === null || longitude === undefined || longitude === null) return null;
@@ -40,6 +25,22 @@ export class LocationMapService {
     const bbox = [Math.min(...longitudes) - longitudePadding, Math.min(...latitudes) - latitudePadding, Math.max(...longitudes) + longitudePadding, Math.max(...latitudes) + latitudePadding].map((value) => value.toFixed(6)).join('%2C');
     const url = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${latitude.toFixed(6)}%2C${longitude.toFixed(6)}`;
     return this.sanitizer.bypassSecurityTrustResourceUrl(url);
+  }
+
+  pinPosition(latitude?: number | null, longitude?: number | null, reportLatitude?: number | null, reportLongitude?: number | null, currentLatitude?: number | null, currentLongitude?: number | null): MapPinPosition | null {
+    if ([latitude, longitude, reportLatitude, reportLongitude, currentLatitude, currentLongitude].some((value) => value === undefined || value === null)) return null;
+    const latitudes = [reportLatitude!, currentLatitude!];
+    const longitudes = [reportLongitude!, currentLongitude!];
+    const latitudePadding = Math.max(0.0025, (Math.max(...latitudes) - Math.min(...latitudes)) * 0.35);
+    const longitudePadding = Math.max(0.0035, (Math.max(...longitudes) - Math.min(...longitudes)) * 0.35);
+    const minLatitude = Math.min(...latitudes) - latitudePadding;
+    const maxLatitude = Math.max(...latitudes) + latitudePadding;
+    const minLongitude = Math.min(...longitudes) - longitudePadding;
+    const maxLongitude = Math.max(...longitudes) + longitudePadding;
+    return {
+      left: ((longitude! - minLongitude) / (maxLongitude - minLongitude)) * 100,
+      top: ((maxLatitude - latitude!) / (maxLatitude - minLatitude)) * 100,
+    };
   }
 
   directionTo(fromLatitude?: number | null, fromLongitude?: number | null, toLatitude?: number | null, toLongitude?: number | null): DirectionSummary | null {

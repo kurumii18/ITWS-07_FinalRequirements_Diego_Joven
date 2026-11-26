@@ -20,13 +20,10 @@
     <section class="capture-section">
       <h2>Location</h2><p>Attach your current GPS coordinates to help staff find the issue.</p>
       <button type="button" class="capture-button" (click)="captureLocation()" [disabled]="locating"><ion-icon name="location-outline"></ion-icon><span><strong>{{ locating ? 'Finding location...' : (locationCaptured ? 'Location captured' : 'Use current location') }}</strong><small>{{ locationCaptured ? locationName : 'Uses your phone GPS after permission is allowed.' }}</small></span><ion-icon [name]="locationCaptured ? 'checkmark-circle' : 'chevron-forward-outline'"></ion-icon></button>
-      <article *ngIf="locationCaptured && locationMapImageUrl as mapImageUrl" class="location-map-preview">
+      <article *ngIf="locationCaptured && locationMapUrl as mapUrl" class="location-map-preview">
         <div class="map-preview-heading"><div><ion-icon name="location"></ion-icon><span>Report pin added</span></div><button type="button" (click)="toggleLocationMap()">{{ locationMapVisible ? 'Hide map' : 'View map' }}</button></div>
         <ng-container *ngIf="locationMapVisible">
-          <img *ngIf="!interactiveMapOpen" [src]="mapImageUrl" (error)="markMapImageFailed()" alt="Selected report location map">
-          <iframe *ngIf="interactiveMapOpen && locationMapUrl as mapUrl" class="inline-map-frame" [src]="mapUrl" title="Selected report location"></iframe>
-          <div *ngIf="mapImageFailed" class="map-image-fallback"><ion-icon name="map-outline"></ion-icon><span>Map preview is unavailable. Your GPS pin is still saved.</span></div>
-          <button *ngIf="!interactiveMapOpen" type="button" class="inline-map-action" (click)="showInteractiveMap()"><ion-icon name="expand-outline"></ion-icon>Open interactive map</button>
+          <iframe class="inline-map-frame" [src]="mapUrl" title="Selected report location"></iframe>
         </ng-container>
         <p><ion-icon name="walk-outline"></ion-icon> This pin is included with the report so staff can get directions to the issue.</p>
       </article>
