@@ -23,6 +23,7 @@ export class ReportDetailPage {
   private navigationLeafletMap?: L.Map;
   private reportMarker?: L.Marker;
   private adminMarker?: L.Marker;
+  private adminLocation?: L.LatLng;
   constructor(route: ActivatedRoute, private router: Router, public api: ApiService, private alertController: AlertController, private toastController: ToastController, private zone: NgZone, private changeDetector: ChangeDetectorRef, public maps: LocationMapService) { this.id = Number(route.snapshot.paramMap.get('id')) || 1; }
   get isAdmin() { return this.api.user?.role === 'admin'; }
   ionViewWillEnter() { this.loadReport(); }
@@ -80,10 +81,12 @@ export class ReportDetailPage {
     if (!this.report?.latitude || !this.report.longitude) return;
     this.mapModalOpen = true;
     this.navigation = null;
-    window.setTimeout(() => this.initializeNavigationMap(), 150);
+    this.adminLocation = undefined;
+    this.refreshView();
     void this.findDirectionFromCurrentLocation();
   }
-  closeMap() { this.mapModalOpen = false; this.destroyNavigationMap(); }
+  onDirectionsPresented() { this.initializeNavigationMap(); }
+  closeMap() { this.mapModalOpen = false; this.adminLocation = undefined; this.destroyNavigationMap(); }
   async findDirectionFromCurrentLocation() {
     if (!this.report?.latitude || !this.report.longitude) return;
     this.locatingForDirections = true;
@@ -114,13 +117,12 @@ export class ReportDetailPage {
       .addTo(this.navigationLeafletMap)
       .bindPopup('Reported issue');
     window.setTimeout(() => this.navigationLeafletMap?.invalidateSize(), 0);
+    if (this.adminLocation) this.updateAdminMarker(this.adminLocation.lat, this.adminLocation.lng);
   }
   private updateAdminMarker(latitude: number, longitude: number) {
-    if (!this.navigationLeafletMap) {
-      window.setTimeout(() => this.updateAdminMarker(latitude, longitude), 180);
-      return;
-    }
     const currentLocation = L.latLng(latitude, longitude);
+    this.adminLocation = currentLocation;
+    if (!this.navigationLeafletMap) return;
     if (this.adminMarker) this.adminMarker.setLatLng(currentLocation);
     else this.adminMarker = L.marker(currentLocation, { icon: this.markerIcon('admin'), title: 'Your current location' }).addTo(this.navigationLeafletMap).bindPopup('Your current location');
     const reportLocation = L.latLng(this.report!.latitude!, this.report!.longitude!);

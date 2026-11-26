@@ -29,7 +29,7 @@
     </section>
   </ng-container>
 
-  <ion-modal [isOpen]="mapModalOpen" (didDismiss)="closeMap()">
+  <ion-modal [isOpen]="mapModalOpen" (didPresent)="onDirectionsPresented()" (didDismiss)="closeMap()">
     <ng-template>
       <ion-header class="ion-no-border"><ion-toolbar><ion-title>Find this issue</ion-title><ion-buttons slot="end"><ion-button (click)="closeMap()" aria-label="Close directions"><ion-icon name="close-outline"></ion-icon></ion-button></ion-buttons></ion-toolbar></ion-header>
       <ion-content class="navigation-modal-content">
