@@ -78,7 +78,7 @@ export class ReportDetailPage {
     this.mapModalOpen = true;
     this.navigation = null;
     this.adminLocationLabel = '';
-    this.navigationMapPreview = this.maps.preview(this.report.latitude, this.report.longitude);
+    this.navigationMapPreview = this.maps.directionsPreview(this.report.latitude, this.report.longitude);
     this.refreshView();
     void this.findDirectionFromCurrentLocation();
   }
@@ -92,7 +92,7 @@ export class ReportDetailPage {
       const position = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
       this.zone.run(() => {
         this.navigation = this.maps.directionTo(position.coords.latitude, position.coords.longitude, this.report!.latitude, this.report!.longitude);
-        this.navigationMapPreview = this.maps.preview(this.report!.latitude, this.report!.longitude, position.coords.latitude, position.coords.longitude);
+        this.navigationMapPreview = this.maps.directionsPreview(this.report!.latitude, this.report!.longitude, position.coords.latitude, position.coords.longitude);
         this.adminLocationLabel = `${position.coords.latitude.toFixed(6)}, ${position.coords.longitude.toFixed(6)}`;
         this.refreshView();
       });

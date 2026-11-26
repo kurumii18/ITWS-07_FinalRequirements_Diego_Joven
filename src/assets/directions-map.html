@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="/assets/leaflet/leaflet.css">
+  <style>
+    html,body,#map{height:100%;margin:0;width:100%}body{background:#e6efea;font-family:Arial,sans-serif}.campusfix-marker{align-items:center;display:flex;flex-direction:column;font-size:10px;font-weight:700;line-height:1}.campusfix-marker i{border:3px solid #fff;border-radius:50%;box-shadow:0 1px 5px rgba(16,55,93,.5);display:block;height:17px;width:17px}.campusfix-marker small{background:rgba(255,255,255,.94);border-radius:6px;box-shadow:0 1px 3px rgba(16,55,93,.2);color:#294661;margin-top:2px;padding:2px 4px;white-space:nowrap}.leaflet-control-attribution{font-size:8px}
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <script src="/assets/leaflet/leaflet.js"></script>
+  <script>
+    const parameters = new URLSearchParams(location.search);
+    const report = [Number(parameters.get('reportLat')), Number(parameters.get('reportLng'))];
+    const admin = [Number(parameters.get('adminLat')), Number(parameters.get('adminLng'))];
+    const valid = (point) => Number.isFinite(point[0]) && Number.isFinite(point[1]);
+    const map = L.map('map', { zoomControl: true }).setView(report, 17);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors &copy; CARTO' }).addTo(map);
+    const marker = (color, label) => L.divIcon({ className: '', html: `<div class="campusfix-marker"><i style="background:${color}"></i><small>${label}</small></div>`, iconSize: [54, 39], iconAnchor: [27, 29] });
+    if (valid(report)) L.marker(report, { icon: marker('#cf3e37', 'Report') }).addTo(map);
+    if (valid(admin)) {
+      L.marker(admin, { icon: marker('#2376ce', 'You') }).addTo(map);
+      map.fitBounds(L.latLngBounds([report, admin]), { padding: [38, 38], maxZoom: 17 });
+    }
+    window.setTimeout(() => map.invalidateSize(), 120);
+  </script>
+</body>
+</html>

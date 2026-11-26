@@ -7,7 +7,7 @@ ion-badge.pending { --background:#fff0c7; --color:#8a5200; }
 ion-badge.in-progress { --background:#ddebff; --color:#145aa3; }
 ion-badge.resolved { --background:#dff3e9; --color:#126340; }
 ion-badge.rejected { --background:#fde7e7; --color:#973333; }
-.navigation-map iframe { pointer-events:auto; }
+.navigation-map iframe { pointer-events:auto !important; }
 .admin-card ion-select { --background:#f1f6f3; --color:#223c58; color:#223c58; }
 .admin-card ion-select::part(text) { color:#223c58; opacity:1; }
 .admin-card ion-select::part(icon) { color:#47637e; opacity:1; }

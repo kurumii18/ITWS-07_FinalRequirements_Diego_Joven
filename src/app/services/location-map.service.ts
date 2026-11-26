@@ -25,6 +25,16 @@ export class LocationMapService {
     return this.sanitizer.bypassSecurityTrustResourceUrl(url);
   }
 
+  directionsPreview(reportLatitude?: number | null, reportLongitude?: number | null, currentLatitude?: number | null, currentLongitude?: number | null): SafeResourceUrl | null {
+    if (reportLatitude === undefined || reportLatitude === null || reportLongitude === undefined || reportLongitude === null) return null;
+    const parameters = new URLSearchParams({ reportLat: String(reportLatitude), reportLng: String(reportLongitude) });
+    if (currentLatitude !== undefined && currentLatitude !== null && currentLongitude !== undefined && currentLongitude !== null) {
+      parameters.set('adminLat', String(currentLatitude));
+      parameters.set('adminLng', String(currentLongitude));
+    }
+    return this.sanitizer.bypassSecurityTrustResourceUrl(`/assets/directions-map.html?${parameters.toString()}`);
+  }
+
   directionTo(fromLatitude?: number | null, fromLongitude?: number | null, toLatitude?: number | null, toLongitude?: number | null): DirectionSummary | null {
     if ([fromLatitude, fromLongitude, toLatitude, toLongitude].some((value) => value === undefined || value === null)) return null;
     const radians = (value: number) => value * Math.PI / 180;
