@@ -4,7 +4,7 @@ import { seedDatabase } from './seed-data.js';
 try {
   initializeDatabase();
   await seedDatabase();
-  console.log('SQLite seed complete. Student: student@campusfix.test / Student123!  Admin: admin@campusfix.test / Admin123!');
+  console.log('SQLite seed complete. Student: student@campusfix.com / Student123!  Admin: admin@campusfix.com / Admin123!');
 } finally {
   db.close();
 }

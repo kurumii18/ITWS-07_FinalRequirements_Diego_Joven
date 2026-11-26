@@ -25,8 +25,8 @@ Both the phone and laptop must be connected to the same Wi-Fi network. If the la
 
 | Role | Email | Password |
 | --- | --- | --- |
-| Student | `student@campusfix.test` | `Student123!` |
-| Admin | `admin@campusfix.test` | `Admin123!` |
+| Student | `student@campusfix.com` | `Student123!` |
+| Admin | `admin@campusfix.com` | `Admin123!` |
 
 ## SQLite storage
 

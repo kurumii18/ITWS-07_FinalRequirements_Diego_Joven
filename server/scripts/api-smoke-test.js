@@ -27,8 +27,8 @@ async function login(email, password) {
 try {
   const health = await request('/health');
   assert(health.database === 'sqlite', 'Health response did not confirm SQLite.');
-  const studentToken = await login('student@campusfix.test', 'Student123!');
-  const adminToken = await login('admin@campusfix.test', 'Admin123!');
+  const studentToken = await login('student@campusfix.com', 'Student123!');
+  const adminToken = await login('admin@campusfix.com', 'Admin123!');
 
   const create = await request('/reports', { method: 'POST', token: studentToken, json: {
     title: `SQLite CRUD test ${suffix}`,

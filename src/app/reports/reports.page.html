@@ -52,7 +52,6 @@
       <span>Page {{ page }} of {{ totalPages }}</span>
       <ion-button fill="clear" size="small" (click)="changePage(page + 1)" [disabled]="page === totalPages"><ion-icon slot="icon-only" name="chevron-forward-outline"></ion-icon></ion-button>
     </nav>
+    <a *ngIf="!isAdmin" class="new-report" routerLink="/reports/new"><ion-icon name="add"></ion-icon><span><strong>Create a new report</strong><small>Tell us what needs fixing</small></span></a>
   </div>
-
-  <a *ngIf="!isAdmin" class="new-report" routerLink="/reports/new"><ion-icon name="add"></ion-icon><span><strong>Create a new report</strong><small>Tell us what needs fixing</small></span></a>
 </ion-content>
