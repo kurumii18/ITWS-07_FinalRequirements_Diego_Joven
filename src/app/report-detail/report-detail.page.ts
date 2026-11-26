@@ -19,6 +19,7 @@ export class ReportDetailPage {
   locatingForDirections = false;
   navigation?: DirectionSummary | null;
   navigationMapPreview: SafeResourceUrl | null = null;
+  navigationMapImageUrl: string | null = null;
   constructor(route: ActivatedRoute, private router: Router, public api: ApiService, private alertController: AlertController, private toastController: ToastController, private zone: NgZone, private changeDetector: ChangeDetectorRef, public maps: LocationMapService) { this.id = Number(route.snapshot.paramMap.get('id')) || 1; }
   get isAdmin() { return this.api.user?.role === 'admin'; }
   ionViewWillEnter() { this.loadReport(); }
@@ -48,6 +49,7 @@ export class ReportDetailPage {
       this.zone.run(() => { this.report = report; this.selectedStatus = report.status; this.refreshView(); });
       const toast = await this.toastController.create({ message: 'Report status updated.', duration: 1600, color: 'success' });
       await toast.present();
+      await this.router.navigateByUrl('/tabs/home', { replaceUrl: true });
     } catch (error) {
       const toast = await this.toastController.create({ message: error instanceof Error ? error.message : 'Could not update status.', duration: 2200, color: 'danger' });
       await toast.present();
@@ -76,6 +78,7 @@ export class ReportDetailPage {
     this.mapModalOpen = true;
     this.navigation = null;
     this.navigationMapPreview = this.maps.preview(this.report.latitude, this.report.longitude);
+    this.navigationMapImageUrl = this.maps.staticPreview(this.report.latitude, this.report.longitude);
     void this.findDirectionFromCurrentLocation();
   }
   closeMap() { this.mapModalOpen = false; }
@@ -89,6 +92,7 @@ export class ReportDetailPage {
       this.zone.run(() => {
         this.navigation = this.maps.directionTo(position.coords.latitude, position.coords.longitude, this.report!.latitude, this.report!.longitude);
         this.navigationMapPreview = this.maps.preview(this.report!.latitude, this.report!.longitude, position.coords.latitude, position.coords.longitude);
+        this.navigationMapImageUrl = this.maps.staticDirectionsPreview(this.report!.latitude, this.report!.longitude, position.coords.latitude, position.coords.longitude);
         this.refreshView();
       });
     } catch (error) {

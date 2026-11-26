@@ -18,6 +18,17 @@ export class LocationMapService {
     return `https://staticmap.openstreetmap.de/staticmap.php?center=${latitude.toFixed(6)},${longitude.toFixed(6)}&zoom=17&size=640x400&maptype=mapnik&markers=${encodeURIComponent(marker)}`;
   }
 
+  staticDirectionsPreview(reportLatitude?: number | null, reportLongitude?: number | null, currentLatitude?: number | null, currentLongitude?: number | null) {
+    if ([reportLatitude, reportLongitude, currentLatitude, currentLongitude].some((value) => value === undefined || value === null)) return null;
+    const centerLatitude = (reportLatitude! + currentLatitude!) / 2;
+    const centerLongitude = (reportLongitude! + currentLongitude!) / 2;
+    const markers = [
+      `${reportLatitude!.toFixed(6)},${reportLongitude!.toFixed(6)},red-pushpin`,
+      `${currentLatitude!.toFixed(6)},${currentLongitude!.toFixed(6)},blue-pushpin`,
+    ].join('|');
+    return `https://staticmap.openstreetmap.de/staticmap.php?center=${centerLatitude.toFixed(6)},${centerLongitude.toFixed(6)}&zoom=16&size=720x500&maptype=mapnik&markers=${encodeURIComponent(markers)}`;
+  }
+
   preview(latitude?: number | null, longitude?: number | null, currentLatitude?: number | null, currentLongitude?: number | null): SafeResourceUrl | null {
     if (latitude === undefined || latitude === null || longitude === undefined || longitude === null) return null;
     const points = [{ latitude, longitude }];
