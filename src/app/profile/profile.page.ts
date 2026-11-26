@@ -10,12 +10,15 @@ export class ProfilePage {
   reportsMade = 0;
   resolvedReports = 0;
   pendingSyncCount = 0;
+  pendingReports = 0;
 
   constructor(private router: Router, public api: ApiService, private alertController: AlertController, private drafts: OfflineDraftsService, private uploads: UploadQueueService, private zone: NgZone) {}
 
   get initials() {
     return (this.api.user?.name || 'Student').split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
   }
+
+  get isAdmin() { return this.api.user?.role === 'admin'; }
 
   ionViewWillEnter() { void this.loadProfile(); }
 
@@ -26,7 +29,8 @@ export class ProfilePage {
       const [reports, drafts] = await Promise.all([this.api.reports(), this.drafts.list(ownerEmail)]);
       this.reportsMade = reports.length;
       this.resolvedReports = reports.filter((report) => report.status === 'Resolved').length;
-      this.pendingSyncCount = drafts.length + this.uploads.list(ownerEmail).length;
+      this.pendingReports = reports.filter((report) => report.status === 'Pending').length;
+      this.pendingSyncCount = this.isAdmin ? 0 : drafts.length + this.uploads.list(ownerEmail).length;
     } catch {
       try { this.pendingSyncCount = (await this.drafts.list(ownerEmail)).length + this.uploads.list(ownerEmail).length; } catch { this.pendingSyncCount = 0; }
     }
