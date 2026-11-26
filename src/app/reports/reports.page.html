@@ -22,7 +22,7 @@
     <div><strong>{{ count('Resolved') }}</strong><span>Resolved</span></div>
   </section>
 
-  <ion-segment [(ngModel)]="filter" scrollable="true">
+  <ion-segment [(ngModel)]="filter" (ionChange)="resetPage()" scrollable="true">
     <ion-segment-button value="All"><ion-label>All</ion-label></ion-segment-button>
     <ion-segment-button value="Pending"><ion-label>Pending</ion-label></ion-segment-button>
     <ion-segment-button value="In Progress"><ion-label>In Progress</ion-label></ion-segment-button>
@@ -38,7 +38,7 @@
       <p>{{ isAdmin ? 'Try another status filter or refresh the queue.' : 'When you submit a campus concern, its progress will appear here.' }}</p>
       <ion-button *ngIf="!isAdmin" routerLink="/reports/new">Create a report</ion-button>
     </section>
-    <a *ngFor="let report of visibleReports" class="report-card" [routerLink]="['/reports', report.id]">
+    <a *ngFor="let report of pagedReports" class="report-card" [routerLink]="['/reports', report.id]">
       <div class="category-icon"><ion-icon [name]="iconFor(report.category)"></ion-icon></div>
       <div class="report-body">
         <div class="title-row"><h2>{{ report.title }}</h2><ion-badge [class]="report.status.toLowerCase().replace(' ', '-')">{{ report.status }}</ion-badge></div>
@@ -47,6 +47,11 @@
       </div>
       <ion-icon name="chevron-forward-outline" class="forward"></ion-icon>
     </a>
+    <nav *ngIf="!loading && !error && totalPages > 1" class="report-pagination" aria-label="Report pages">
+      <ion-button fill="clear" size="small" (click)="changePage(page - 1)" [disabled]="page === 1"><ion-icon slot="icon-only" name="chevron-back-outline"></ion-icon></ion-button>
+      <span>Page {{ page }} of {{ totalPages }}</span>
+      <ion-button fill="clear" size="small" (click)="changePage(page + 1)" [disabled]="page === totalPages"><ion-icon slot="icon-only" name="chevron-forward-outline"></ion-icon></ion-button>
+    </nav>
   </div>
 
   <a *ngIf="!isAdmin" class="new-report" routerLink="/reports/new"><ion-icon name="add"></ion-icon><span><strong>Create a new report</strong><small>Tell us what needs fixing</small></span></a>
