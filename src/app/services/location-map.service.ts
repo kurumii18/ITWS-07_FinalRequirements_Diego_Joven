@@ -8,8 +8,6 @@ export type DirectionSummary = {
   directionLabel: string;
 };
 
-export type MapPinPosition = { left: number; top: number };
-
 @Injectable({ providedIn: 'root' })
 export class LocationMapService {
   constructor(private sanitizer: DomSanitizer) {}
@@ -25,22 +23,6 @@ export class LocationMapService {
     const bbox = [Math.min(...longitudes) - longitudePadding, Math.min(...latitudes) - latitudePadding, Math.max(...longitudes) + longitudePadding, Math.max(...latitudes) + latitudePadding].map((value) => value.toFixed(6)).join('%2C');
     const url = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${latitude.toFixed(6)}%2C${longitude.toFixed(6)}`;
     return this.sanitizer.bypassSecurityTrustResourceUrl(url);
-  }
-
-  pinPosition(latitude?: number | null, longitude?: number | null, reportLatitude?: number | null, reportLongitude?: number | null, currentLatitude?: number | null, currentLongitude?: number | null): MapPinPosition | null {
-    if ([latitude, longitude, reportLatitude, reportLongitude, currentLatitude, currentLongitude].some((value) => value === undefined || value === null)) return null;
-    const latitudes = [reportLatitude!, currentLatitude!];
-    const longitudes = [reportLongitude!, currentLongitude!];
-    const latitudePadding = Math.max(0.0025, (Math.max(...latitudes) - Math.min(...latitudes)) * 0.35);
-    const longitudePadding = Math.max(0.0035, (Math.max(...longitudes) - Math.min(...longitudes)) * 0.35);
-    const minLatitude = Math.min(...latitudes) - latitudePadding;
-    const maxLatitude = Math.max(...latitudes) + latitudePadding;
-    const minLongitude = Math.min(...longitudes) - longitudePadding;
-    const maxLongitude = Math.max(...longitudes) + longitudePadding;
-    return {
-      left: ((longitude! - minLongitude) / (maxLongitude - minLongitude)) * 100,
-      top: ((maxLatitude - latitude!) / (maxLatitude - minLatitude)) * 100,
-    };
   }
 
   directionTo(fromLatitude?: number | null, fromLongitude?: number | null, toLatitude?: number | null, toLongitude?: number | null): DirectionSummary | null {
