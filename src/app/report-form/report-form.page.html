@@ -29,7 +29,7 @@
       </article>
     </section>
 
-    <div class="submit-wrap"><ion-button *ngIf="!editingId" type="button" fill="outline" expand="block" (click)="saveDraft()" [disabled]="submitting"><ion-icon slot="start" name="cloud-offline-outline"></ion-icon>Save offline draft</ion-button><ion-button type="submit" expand="block" [disabled]="!title || !category || !description || submitting">{{ submitting ? 'Saving...' : (editingId ? 'Save changes' : 'Submit report') }}</ion-button><p>{{ editingId ? 'Your changes will be sent to campus staff.' : 'Drafts stay on this phone until you submit them.' }}</p></div>
+    <div class="submit-wrap"><ion-button *ngIf="!editingId" type="button" fill="outline" expand="block" (click)="saveDraft()" [disabled]="submitting || savingDraft"><ion-icon slot="start" name="cloud-offline-outline"></ion-icon>{{ savingDraft ? 'Saving draft...' : 'Save offline draft' }}</ion-button><ion-button type="submit" expand="block" [disabled]="!title || !category || !description || submitting || savingDraft">{{ submitting ? 'Saving...' : (editingId ? 'Save changes' : 'Submit report') }}</ion-button><p>{{ editingId ? 'Your changes will be sent to campus staff.' : 'Drafts stay on this phone until you submit them.' }}</p></div>
   </form>
 
 </ion-content>

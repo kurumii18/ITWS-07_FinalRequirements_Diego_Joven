@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectorRef, Component, NgZone } from '@angular/core';
 import { AlertController, ToastController } from '@ionic/angular';
 import { Router } from '@angular/router';
 import { ApiService } from '../services/api.service';
@@ -13,20 +13,21 @@ export class DraftsPage {
   syncingUploads = false;
   uploads: PendingPhotoUpload[] = [];
 
-  constructor(private router: Router, private alertController: AlertController, private toastController: ToastController, private api: ApiService, private offlineDrafts: OfflineDraftsService, private uploadQueue: UploadQueueService) {}
+  constructor(private router: Router, private alertController: AlertController, private toastController: ToastController, private api: ApiService, private offlineDrafts: OfflineDraftsService, private uploadQueue: UploadQueueService, private zone: NgZone, private changeDetector: ChangeDetectorRef) {}
 
   ionViewWillEnter() { void this.loadDrafts(); }
 
   async loadDrafts() {
     const ownerEmail = this.api.user?.email;
     if (!ownerEmail) { await this.router.navigateByUrl('/login'); return; }
-    this.loading = true;
+    this.updateView(() => { this.loading = true; });
     try {
-      this.drafts = await this.offlineDrafts.list(ownerEmail);
-      this.uploads = this.uploadQueue.list(ownerEmail);
+      const drafts = await this.offlineDrafts.list(ownerEmail);
+      const uploads = this.uploadQueue.list(ownerEmail);
+      this.updateView(() => { this.drafts = drafts; this.uploads = uploads; });
     }
     catch { await this.showToast('Could not load offline drafts.', 'danger'); }
-    finally { this.loading = false; }
+    finally { this.updateView(() => { this.loading = false; }); }
   }
 
   resume(draft: OfflineReportDraft) { return this.router.navigate(['/reports/new'], { queryParams: { draft: draft.id } }); }
@@ -76,4 +77,8 @@ export class DraftsPage {
   }
 
   private async showToast(message: string, color: 'success' | 'danger') { const toast = await this.toastController.create({ message, color, duration: 1800, position: 'bottom' }); await toast.present(); }
+
+  private updateView(update: () => void) {
+    this.zone.run(() => { update(); this.changeDetector.detectChanges(); });
+  }
 }

@@ -20,7 +20,7 @@ export class ReportFormPage {
   locationMapUrl: SafeResourceUrl | null = null;
   locationMapVisible = false;
   photos: CapturedPhoto[] = [];
-  takingPhoto = false; locating = false; submitting = false;
+  takingPhoto = false; locating = false; submitting = false; savingDraft = false;
   editingId?: number; draftId?: number;
   private readonly clientId = crypto.randomUUID();
 
@@ -110,9 +110,9 @@ export class ReportFormPage {
     this.locationMapVisible = !this.locationMapVisible;
   }
 
-  async saveDraft(automatic = false) {
+  async saveDraft(automatic = false): Promise<boolean> {
     const ownerEmail = this.api.user?.email;
-    if (!ownerEmail) { await this.showToast('Sign in is required to save a draft.', 'danger'); return; }
+    if (!ownerEmail) { await this.showToast('Sign in is required to save a draft.', 'danger'); return false; }
     const draft: OfflineReportDraft = {
       id: this.draftId,
       ownerEmail,
@@ -125,10 +125,21 @@ export class ReportFormPage {
       photos: this.photos.map(({ filename, preview, localPath }) => ({ filename, preview, localPath })),
       updatedAt: new Date().toISOString(),
     };
-    this.draftId = await this.drafts.save(draft);
-    if (!automatic) {
+    this.savingDraft = true;
+    try {
+      this.draftId = await this.drafts.save(draft);
+      if (!this.draftId) throw new Error('The draft could not be saved on this device.');
+      if (automatic) return true;
       await Haptics.notification({ type: NotificationType.Success });
       await this.showToast('Draft saved on this device.', 'success');
+      await this.router.navigateByUrl('/drafts', { replaceUrl: true });
+      return true;
+    } catch (error) {
+      await Haptics.notification({ type: NotificationType.Error });
+      await this.showToast(error instanceof Error ? error.message : 'Could not save the offline draft.', 'danger');
+      return false;
+    } finally {
+      this.savingDraft = false;
     }
   }
 
@@ -155,9 +166,12 @@ export class ReportFormPage {
           await this.router.navigateByUrl('/tabs/home', { replaceUrl: true });
           return;
         }
-        await this.saveDraft(true);
-        await Haptics.notification({ type: NotificationType.Warning });
-        await this.showToast('You appear to be offline. This report was saved as a draft.', 'warning');
+        const saved = await this.saveDraft(true);
+        if (saved) {
+          await Haptics.notification({ type: NotificationType.Warning });
+          await this.showToast('You appear to be offline. This report was saved as a draft.', 'warning');
+          await this.router.navigateByUrl('/drafts', { replaceUrl: true });
+        }
       } else {
         await Haptics.notification({ type: NotificationType.Error });
         await this.showToast(error instanceof Error ? error.message : 'Could not submit report.', 'danger');

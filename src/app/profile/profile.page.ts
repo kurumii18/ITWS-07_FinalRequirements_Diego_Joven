@@ -22,6 +22,8 @@ export class ProfilePage {
 
   ionViewWillEnter() { void this.loadProfile(); }
 
+  openDrafts() { return this.router.navigateByUrl(`/drafts?refresh=${Date.now()}`); }
+
   async loadProfile() {
     const ownerEmail = this.api.user?.email;
     if (!ownerEmail) { await this.router.navigateByUrl('/login'); return; }

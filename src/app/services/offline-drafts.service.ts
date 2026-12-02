@@ -22,54 +22,71 @@ export class OfflineDraftsService {
   private readonly storageKey = 'campusfix.offline-drafts';
   private readonly native = Capacitor.isNativePlatform();
   private readonly sqlite = new SQLiteConnection(CapacitorSQLite);
+  private readonly memoryDrafts = new Map<string, OfflineReportDraft[]>();
   private db?: SQLiteDBConnection;
   private ready?: Promise<void>;
   private fallback = !this.native;
 
   async list(ownerEmail: string): Promise<OfflineReportDraft[]> {
-    await this.initialize();
-    if (this.fallback) return this.webDrafts().filter((draft) => draft.ownerEmail === ownerEmail).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-    const result = await this.db!.query('SELECT * FROM report_drafts WHERE owner_email = ? ORDER BY updated_at DESC', [ownerEmail]);
-    return (result.values || []).map((row) => this.fromRow(row));
+    const remembered = this.memoryDrafts.get(ownerEmail);
+    if (remembered) return [...remembered];
+    const local = this.localDrafts(ownerEmail);
+    try {
+      await this.initialize();
+      if (this.fallback) return this.remember(ownerEmail, local);
+      const result = await this.db!.query('SELECT * FROM report_drafts WHERE owner_email = ? ORDER BY updated_at DESC', [ownerEmail]);
+      return this.remember(ownerEmail, this.mergeDrafts((result.values || []).map((row) => this.fromRow(row)), local));
+    } catch { this.fallback = true; return this.remember(ownerEmail, local); }
   }
 
   async get(id: number, ownerEmail: string): Promise<OfflineReportDraft | undefined> {
-    await this.initialize();
-    if (this.fallback) return this.webDrafts().find((draft) => draft.id === id && draft.ownerEmail === ownerEmail);
-    const result = await this.db!.query('SELECT * FROM report_drafts WHERE id = ? AND owner_email = ?', [id, ownerEmail]);
-    return result.values?.[0] ? this.fromRow(result.values[0]) : undefined;
+    const remembered = this.memoryDrafts.get(ownerEmail)?.find((draft) => draft.id === id);
+    if (remembered) return remembered;
+    const local = this.webDrafts().find((draft) => draft.id === id && draft.ownerEmail === ownerEmail);
+    if (local) return local;
+    try {
+      await this.initialize();
+      if (this.fallback) return undefined;
+      const result = await this.db!.query('SELECT * FROM report_drafts WHERE id = ? AND owner_email = ?', [id, ownerEmail]);
+      return result.values?.[0] ? this.fromRow(result.values[0]) : undefined;
+    } catch { this.fallback = true; return undefined; }
   }
 
   async save(draft: OfflineReportDraft): Promise<number> {
-    await this.initialize();
-    const updatedAt = new Date().toISOString();
-    const complete = { ...draft, updatedAt };
-    if (this.fallback) {
-      const drafts = this.webDrafts();
+    const complete = { ...draft, updatedAt: new Date().toISOString() };
+    try {
+      await this.initialize();
+      if (this.fallback) return this.saveLocal(complete);
+      const values = [complete.ownerEmail, complete.title, complete.description, complete.category, complete.locationName || null, complete.latitude ?? null, complete.longitude ?? null, JSON.stringify(complete.photos), complete.updatedAt];
       if (complete.id) {
-        const index = drafts.findIndex((item) => item.id === complete.id);
-        if (index >= 0) drafts[index] = complete;
-      } else complete.id = Date.now();
-      if (!drafts.some((item) => item.id === complete.id)) drafts.push(complete);
-      localStorage.setItem(this.storageKey, JSON.stringify(drafts));
-      return complete.id!;
+        await this.db!.run('UPDATE report_drafts SET owner_email = ?, title = ?, description = ?, category = ?, location_name = ?, latitude = ?, longitude = ?, photos_json = ?, updated_at = ? WHERE id = ?', [...values, complete.id]);
+        this.saveLocal(complete);
+        this.rememberDraft(complete);
+        return complete.id;
+      }
+      const result = await this.db!.run('INSERT INTO report_drafts (owner_email, title, description, category, location_name, latitude, longitude, photos_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', values);
+      const id = result.changes?.lastId;
+      if (!id) throw new Error('SQLite did not return a draft ID.');
+      complete.id = id;
+      this.saveLocal(complete);
+      this.rememberDraft(complete);
+      return id;
+    } catch {
+      this.fallback = true;
+      const id = this.saveLocal(complete);
+      this.rememberDraft({ ...complete, id });
+      return id;
     }
-    const values = [complete.ownerEmail, complete.title, complete.description, complete.category, complete.locationName || null, complete.latitude ?? null, complete.longitude ?? null, JSON.stringify(complete.photos), complete.updatedAt];
-    if (complete.id) {
-      await this.db!.run('UPDATE report_drafts SET owner_email = ?, title = ?, description = ?, category = ?, location_name = ?, latitude = ?, longitude = ?, photos_json = ?, updated_at = ? WHERE id = ?', [...values, complete.id]);
-      return complete.id;
-    }
-    const result = await this.db!.run('INSERT INTO report_drafts (owner_email, title, description, category, location_name, latitude, longitude, photos_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', values);
-    return result.changes?.lastId || 0;
   }
 
   async remove(id: number, ownerEmail: string) {
-    await this.initialize();
-    if (this.fallback) {
-      localStorage.setItem(this.storageKey, JSON.stringify(this.webDrafts().filter((draft) => !(draft.id === id && draft.ownerEmail === ownerEmail))));
-      return;
-    }
-    await this.db!.run('DELETE FROM report_drafts WHERE id = ? AND owner_email = ?', [id, ownerEmail]);
+    localStorage.setItem(this.storageKey, JSON.stringify(this.webDrafts().filter((draft) => !(draft.id === id && draft.ownerEmail === ownerEmail))));
+    const remembered = this.memoryDrafts.get(ownerEmail);
+    if (remembered) this.memoryDrafts.set(ownerEmail, remembered.filter((draft) => draft.id !== id));
+    try {
+      await this.initialize();
+      if (!this.fallback) { await this.db!.run('DELETE FROM report_drafts WHERE id = ? AND owner_email = ?', [id, ownerEmail]); return; }
+    } catch { this.fallback = true; }
   }
 
   private async initialize() {
@@ -98,6 +115,38 @@ export class OfflineDraftsService {
 
   private webDrafts(): OfflineReportDraft[] {
     try { return JSON.parse(localStorage.getItem(this.storageKey) || '[]') as OfflineReportDraft[]; } catch { return []; }
+  }
+
+  private localDrafts(ownerEmail: string) { return this.webDrafts().filter((draft) => draft.ownerEmail === ownerEmail).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)); }
+
+  private saveLocal(draft: OfflineReportDraft) {
+    const drafts = this.webDrafts();
+    if (draft.id) {
+      const index = drafts.findIndex((item) => item.id === draft.id && item.ownerEmail === draft.ownerEmail);
+      if (index >= 0) drafts[index] = draft;
+    } else draft.id = Date.now();
+    if (!drafts.some((item) => item.id === draft.id && item.ownerEmail === draft.ownerEmail)) drafts.push(draft);
+    localStorage.setItem(this.storageKey, JSON.stringify(drafts));
+    return draft.id!;
+  }
+
+  private mergeDrafts(nativeDrafts: OfflineReportDraft[], localDrafts: OfflineReportDraft[]) {
+    const merged = new Map<string, OfflineReportDraft>();
+    for (const draft of nativeDrafts) merged.set(`${draft.ownerEmail}:${draft.id}`, draft);
+    for (const draft of localDrafts) merged.set(`${draft.ownerEmail}:${draft.id}`, draft);
+    return [...merged.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }
+
+  private remember(ownerEmail: string, drafts: OfflineReportDraft[]) {
+    const ordered = [...drafts].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    this.memoryDrafts.set(ownerEmail, ordered);
+    return [...ordered];
+  }
+
+  private rememberDraft(draft: OfflineReportDraft) {
+    const drafts = this.memoryDrafts.get(draft.ownerEmail) || [];
+    const withoutCurrent = drafts.filter((item) => item.id !== draft.id);
+    this.remember(draft.ownerEmail, [draft, ...withoutCurrent]);
   }
 
   private fromRow(row: Record<string, unknown>): OfflineReportDraft {
